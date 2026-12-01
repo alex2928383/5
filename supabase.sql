@@ -449,3 +449,33 @@ grant  execute on function public.get_mailbox()   to anon, authenticated;
 -- Your own starter words: mark them as editor words so they stay out of the
 -- mailbox until their day has passed.
 -- update public.puzzles set source = 'editor' where alias = 'the editor';
+
+
+-- =====================================================================
+--  UPDATE 2 (applied Dec 1, 2026): optional emails + "my own words"
+-- =====================================================================
+-- Two private tables (RLS on, no policies, no grants: the website can never read them):
+--   submitter_contacts  one optional email per submitted puzzle, for the "you were picked" note
+--   subscribers         people who asked to hear when something new arrives
+-- submit_puzzle() now also takes p_email, p_updates and p_own_words (must be true).
+-- subscribe(p_email, p_source) adds someone to the updates list.
+-- The full SQL for this update is in the Supabase migration "emails_and_own_words".
+--
+-- EMAIL CHEAT SHEET
+-- Pending puzzles, with the maker's email if they left one:
+--   select p.id, p.created_at, p.alias, a.answer, p.clues, c.email
+--   from puzzles p join puzzle_answers a on a.puzzle_id = p.id
+--   left join submitter_contacts c on c.puzzle_id = p.id
+--   where p.status = 'pending' order by p.created_at;
+--
+-- Pick a puzzle for a date (approve + schedule), then email the maker:
+--   update puzzles set status = 'approved' where id = 'PASTE-ID-HERE';
+--   insert into daily (day, puzzle_id) values ('2026-12-08', 'PASTE-ID-HERE')
+--   on conflict (day) do update set puzzle_id = excluded.puzzle_id;
+--   update submitter_contacts set notified_at = now() where puzzle_id = 'PASTE-ID-HERE';
+--
+-- Everyone on the updates list:
+--   select email, source, created_at from subscribers where unsubscribed_at is null order by created_at;
+--
+-- Someone unsubscribes:
+--   update subscribers set unsubscribed_at = now() where email = 'their@email.com';

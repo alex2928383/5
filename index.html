@@ -96,6 +96,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 /* make */
 .field{margin-top:26px}
 .hint{font-size:.78rem;color:var(--muted);font-style:italic;margin-top:6px}
+.aiband{background:var(--ink);color:#fff;padding:18px 22px;margin-top:26px}
+.aiband b{display:block;font-weight:400;font-size:.7rem;letter-spacing:2px;text-transform:uppercase;color:#cfcfcf;margin-bottom:4px}
+.aiband span{font-size:1rem;line-height:1.55}
+.pickbox{border:1px dashed var(--ink);padding:22px 24px 20px;margin-top:30px}
+.pickbox .head{font-size:1.2rem;margin:0 0 4px}
+.pickbox .sub{font-style:italic;color:#555;font-size:.95rem;margin:0}
+.tick{display:flex;gap:12px;align-items:flex-start;margin-top:16px;cursor:pointer;font-size:.98rem}
+.tick input{width:18px;height:18px;margin:4px 0 0;accent-color:var(--ink);flex:none;padding:0}
+.fine{font-size:.8rem;font-style:italic;color:var(--muted);margin-top:10px}
+.joinrow{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:6px}
+.joinrow label{flex:1 1 220px;text-align:left}
+.join{max-width:520px;margin:0 auto 26px;text-align:center}
+.join .head{font-size:1.15rem;margin:4px 0 2px}
 .gate{border:1px dashed var(--ink);padding:26px;text-align:center;font-style:italic;margin-top:24px}
 .checks{list-style:none;padding:0;margin:34px 0 0;font-size:.92rem}
 .checks li{padding:3px 0;color:var(--muted)}.checks li.ok{color:var(--ink)}
@@ -181,11 +194,20 @@ footer{max-width:700px;margin:0 auto;padding-top:20px;border-top:1px solid #e5e7
     <p class="by" style="margin-bottom:0">Choose one word. Describe it in five lines, each a little less guarded than the last.</p>
     <div id="gate"></div>
     <form id="makeForm" autocomplete="off">
+      <div class="aiband"><b>Written by you, not a machine</b><span>We want to get to know your creativity, not a computer’s. Puzzles that seem to be written by AI will not be considered.</span></div>
       <div class="field"><label class="label" for="mAns">The word</label><input id="mAns" maxlength="24" placeholder="Only you will know it" style="text-transform:uppercase;letter-spacing:2px"></div>
       <div class="field"><label class="label" for="mAlt">Also accept (optional)</label><input id="mAlt" maxlength="80" placeholder="Other answers that should count, separated by commas"></div>
       <div class="field"><label class="label" for="mCat">It is…</label><input id="mCat" maxlength="30" placeholder="a feeling, a place, an object"></div>
       <div id="clueFields"></div>
       <div class="field"><label class="label" for="mAlias">Signed as (optional)</label><input id="mAlias" maxlength="24" placeholder="unsigned"></div>
+      <div class="pickbox">
+        <p class="head">If picked, you will be the first one to know!</p>
+        <p class="sub">Leave an address and we’ll write the day your puzzle is chosen, with the date it will be published.</p>
+        <div class="field" style="margin-top:14px"><label class="label" for="mEmail">Your email (optional)</label><input id="mEmail" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com"></div>
+        <label class="tick"><input type="checkbox" id="mUpdates"><span>Also tell me when Fewer Lines adds something new.</span></label>
+        <p class="fine">Your address stays private. It is never shown with your puzzle, and never shared.</p>
+      </div>
+      <label class="tick" style="margin-top:28px"><input type="checkbox" id="mOwn"><span>These five lines are my own words. <em style="color:var(--muted)">(required)</em></span></label>
       <ul class="checks" id="checks"></ul>
       <div class="bar" style="margin-top:30px">
         <button type="button" class="btn" id="try">Try it first</button>
@@ -195,6 +217,12 @@ footer{max-width:700px;margin:0 auto;padding-top:20px;border-top:1px solid #e5e7
     <div class="signature">— unsigned</div>
   </section>
 
+  <form class="join" id="footJoin" autocomplete="off">
+    <span class="label">Stay in touch</span>
+    <p class="head">Hear when something new arrives.</p>
+    <div class="joinrow"><label><span class="label">Your email</span><input type="email" id="footEmail" maxlength="254" autocomplete="email" placeholder="you@example.com"></label><button class="btn" type="submit">Keep me posted</button></div>
+    <p class="fine" id="footMsg">A short, quiet note when Fewer Lines changes. Never shared.</p>
+  </form>
   <footer>
     <a href="note.html">Note from the Creator</a> &nbsp;·&nbsp; <a href="privacy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="terms.html">Terms of Service</a>
     <div style="margin-top:12px">© 2026 Fewer Lines · from the creator of Unsaid Letters</div>
@@ -409,6 +437,9 @@ async function end(){
     a.innerHTML=(draft?'':`<div class="dist">${p.dist.map((n,i)=>`<div class="drow${i===at-1?' me':''}"><span class="t">${i<5?'Clue '+ROMAN[i]:'Missed'}</span><span class="b"><i style="width:${(n/max*100).toFixed(1)}%"></i></span><span class="n">${n}</span></div>`).join('')}</div>`)+
       `<div class="share" id="share"></div>`+
       (canReact?`<span class="label">Leave a word for ${esc(p.alias)}</span><div class="react">${[['clever','clever'],['fair','fair'],['hard','too hard']].map(([k,t])=>`<button data-r="${k}">${t}</button>`).join('')}</div>`:'')+
+      (draft||joined?'':`<form class="join" id="endJoin" autocomplete="off" style="margin:18px auto 14px"><p class="head">Hear when something new arrives.</p>
+        <div class="joinrow"><label><span class="label">Your email</span><input type="email" id="endEmail" maxlength="254" autocomplete="email" placeholder="you@example.com"></label><button class="btn" type="submit">Keep me posted</button></div>
+        <p class="fine" id="endMsg">Never shared. Leave any time.</p></form>`)+
       `<div class="bar" style="margin-top:4px"><button class="btn" id="copy">Copy</button>
        <a class="btn" href="${p.pending?'#mailbox':'#make'}" id="onward">${p.pending?'Back to the mailbox':draft?'Back to writing':'Leave one'}</a>
        <button class="btn" id="closeV">Close</button></div><div class="small" id="copied"></div>`;
@@ -422,8 +453,24 @@ async function end(){
     });
     $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText());$('copied').textContent='copied.'}catch(_){$('copied').textContent='copying isn’t allowed here; select the text instead.'}};
     $('closeV').onclick=closeVeil;$('onward').onclick=closeVeil;
+    if($('endJoin'))wireJoin('endJoin','endEmail','endMsg','end_screen');
   });
 }
+
+/* ---------- updates sign-up ---------- */
+let joined=!!load('fewerlines_joined',false);
+function wireJoin(formId,inputId,msgId,source){
+  $(formId).addEventListener('submit',async e=>{
+    e.preventDefault();const v=$(inputId).value.trim(),btn=$(formId).querySelector('button');
+    if(!EMAIL_RE.test(v)){$(msgId).textContent='That email address doesn’t look right.';return}
+    btn.disabled=true;
+    try{await rpc('subscribe',{p_email:v,p_source:source});joined=true;store('fewerlines_joined',true);
+      $(inputId).value='';$(msgId).textContent='Thank you. We’ll write when something new arrives.'}
+    catch(err){$(msgId).textContent=err.message||'That didn’t send. Try again.'}
+    finally{btn.disabled=false}
+  });
+}
+wireJoin('footJoin','footEmail','footMsg','footer');
 
 /* ---------- a new word at midnight (Central) ---------- */
 function tickNext(){
@@ -490,8 +537,10 @@ function readForm(){
     alts:$('mAlt').value.split(',').map(s=>s.trim().toUpperCase()).filter(Boolean).slice(0,5),
     cat:$('mCat').value.trim().toLowerCase(),
     alias:$('mAlias').value.trim()||'unsigned',
-    clues:[0,1,2,3,4].map(i=>$('k'+i).value.trim())};
+    clues:[0,1,2,3,4].map(i=>$('k'+i).value.trim()),
+    email:$('mEmail').value.trim(),updates:$('mUpdates').checked};
 }
+const EMAIL_RE=/^[^@\s<>]+@[^@\s<>]+\.[A-Za-z]{2,}$/;
 function check(){
   const f=readForm(),a=norm(f.answer);
   const leaks=a.length>2&&f.clues.some(c=>norm(c).includes(a));
@@ -500,7 +549,9 @@ function check(){
     [/^[A-Z][A-Z \-']*$/.test(f.answer),'Only letters (spaces are fine)'],
     [f.cat.length>0,'Say what kind of thing it is'],
     [f.clues.every(c=>c.length>=6),'Five lines written'],
-    [!leaks,'The word never appears in a clue']
+    [!leaks,'The word never appears in a clue'],
+    [!f.email||EMAIL_RE.test(f.email),'Email looks right, or is left blank'],
+    [$('mOwn').checked,'You confirmed these lines are your own']
   ];
   $('checks').innerHTML=checks.map(([ok,t])=>`<li class="${ok?'ok':''}">${esc(t)}</li>`).join('');
   const ready=checks.every(c=>c[0]);
@@ -508,17 +559,21 @@ function check(){
   return ready?f:null;
 }
 $('makeForm').addEventListener('input',()=>{check();$('sendErr').textContent=''});
+$('makeForm').addEventListener('change',check);
 $('try').onclick=()=>{const f=check();if(!f)return;
   start({...f,id:'draft',kind:'draft',pattern:f.answer.replace(/[^ ]/g,'_'),letters:norm(f.answer).length,dist:[0,0,0,0,0,0],reactions:{}});location.hash='play';route()};
 $('makeForm').addEventListener('submit',async e=>{
   e.preventDefault();const f=check();if(!f)return;
   $('send').disabled=true;$('send').textContent='Sealing…';
   try{
-    const id=await rpc('submit_puzzle',{p_answer:f.answer,p_alts:f.alts,p_category:f.cat,p_clues:f.clues,p_alias:f.alias});
-    mine.unshift({...f,id,server:true,created:new Date().toISOString(),pattern:f.answer.replace(/[^ ]/g,'_'),letters:norm(f.answer).length,dist:[0,0,0,0,0,0],reactions:{}});
+    const id=await rpc('submit_puzzle',{p_answer:f.answer,p_alts:f.alts,p_category:f.cat,p_clues:f.clues,p_alias:f.alias,
+      p_email:f.email||null,p_updates:!!(f.email&&f.updates),p_own_words:$('mOwn').checked});
+    if(f.email&&f.updates){joined=true;store('fewerlines_joined',true)}
+    const {email:_e,updates:_u,...kept}=f;
+    mine.unshift({...kept,id,server:true,created:new Date().toISOString(),pattern:f.answer.replace(/[^ ]/g,'_'),letters:norm(f.answer).length,dist:[0,0,0,0,0,0],reactions:{}});
     store('fewerlines_mine',mine);
     $('makeForm').reset();check();
-    openVeil(['This word is no longer yours.','It has been sealed and left in the mailbox.','Once it is approved, a stranger will read your five lines.'],()=>{
+    openVeil(['This word is no longer yours.','It has been sealed and left in the mailbox.',f.email?'If it is picked, you will be the first to know.':'Once it is approved, a stranger will read your five lines.'],()=>{
       $('after').innerHTML='<div class="bar"><a class="btn" href="#mailbox" id="toMb">See the mailbox</a></div>';$('toMb').onclick=closeVeil;
     });
   }catch(err){$('sendErr').textContent=err.message||'It didn’t send. Try again.'}
