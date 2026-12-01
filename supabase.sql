@@ -1,0 +1,363 @@
+-- =====================================================================
+--  FEWER LINES — Supabase database setup
+--  Paste this whole file into Supabase → SQL Editor → New query → Run.
+--  Safe to run again: it first removes any earlier Fewer Lines setup.
+--  ⚠ Re-running erases Fewer Lines puzzles, plays and reactions.
+--    It does not touch any other tables (Unsaid's letters are safe).
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+--  RESET (removes only Fewer Lines tables and functions)
+-- ---------------------------------------------------------------------
+drop function if exists public.submit_puzzle(text, text[], text, text[], text);
+drop function if exists public.check_guess(uuid, text, int);
+drop function if exists public.get_mailbox();
+drop function if exists public.get_today();
+drop function if exists public.puzzle_reactions(uuid);
+drop function if exists public.puzzle_dist(uuid);
+drop function if exists public.norm(text);
+drop table if exists public.daily          cascade;
+drop table if exists public.reactions      cascade;
+drop table if exists public.plays          cascade;
+drop table if exists public.puzzle_answers cascade;
+drop table if exists public.puzzles        cascade;
+
+-- Extensions: unaccent (é → E) and fuzzystrmatch (spelling "so close")
+create extension if not exists unaccent with schema extensions;
+create extension if not exists fuzzystrmatch with schema extensions;
+
+
+-- ---------------------------------------------------------------------
+--  TABLES
+-- ---------------------------------------------------------------------
+
+-- What players are allowed to see. The answer is NOT stored here.
+create table public.puzzles (
+  id            uuid primary key default gen_random_uuid(),
+  category      text not null check (char_length(category) between 1 and 30),
+  clues         text[] not null check (array_length(clues, 1) = 5),
+  alias         text not null default 'unsigned' check (char_length(alias) between 1 and 24),
+  pattern       text not null,            -- e.g. "__________" (spaces kept for two-word answers)
+  letter_count  int  not null,
+  status        text not null default 'pending'
+                check (status in ('pending', 'approved', 'rejected')),
+  created_at    timestamptz not null default now()
+);
+
+-- The secret answers. No one can read this table from the website.
+create table public.puzzle_answers (
+  puzzle_id  uuid primary key references public.puzzles(id) on delete cascade,
+  answer     text   not null,
+  alts       text[] not null default '{}'
+);
+
+-- One row per finished game. solved_on: 1–5 = clue number, 6 = missed.
+create table public.plays (
+  id          bigint generated always as identity primary key,
+  puzzle_id   uuid not null references public.puzzles(id) on delete cascade,
+  solved_on   smallint not null check (solved_on between 1 and 6),
+  created_at  timestamptz not null default now()
+);
+
+-- Reactions left for the maker.
+create table public.reactions (
+  id          bigint generated always as identity primary key,
+  puzzle_id   uuid not null references public.puzzles(id) on delete cascade,
+  kind        text not null check (kind in ('clever', 'fair', 'hard')),
+  created_at  timestamptz not null default now()
+);
+
+-- Which puzzle is "today's word" on each date.
+create table public.daily (
+  day        date primary key,
+  puzzle_id  uuid not null references public.puzzles(id) on delete cascade
+);
+
+create index on public.plays (puzzle_id);
+create index on public.reactions (puzzle_id);
+create index on public.puzzles (status, created_at desc);
+
+
+-- ---------------------------------------------------------------------
+--  ROW LEVEL SECURITY (who can read / write what)
+-- ---------------------------------------------------------------------
+alter table public.puzzles        enable row level security;
+alter table public.puzzle_answers enable row level security;
+alter table public.plays          enable row level security;
+alter table public.reactions      enable row level security;
+alter table public.daily          enable row level security;
+
+-- Anyone can read approved puzzles (clues, category, alias) — never pending ones.
+create policy "read approved puzzles" on public.puzzles
+  for select to anon, authenticated
+  using (status = 'approved');
+
+-- Anyone can read the daily schedule.
+create policy "read daily" on public.daily
+  for select to anon, authenticated
+  using (true);
+
+-- Anyone can record a finished game or a reaction, but only on approved puzzles.
+create policy "record a play" on public.plays
+  for insert to anon, authenticated
+  with check (exists (select 1 from public.puzzles p
+                      where p.id = puzzle_id and p.status = 'approved'));
+
+create policy "leave a reaction" on public.reactions
+  for insert to anon, authenticated
+  with check (exists (select 1 from public.puzzles p
+                      where p.id = puzzle_id and p.status = 'approved'));
+
+-- puzzle_answers has NO policies → nobody can read it from the site.
+-- plays / reactions have no select policy → only totals come out, via the functions below.
+-- New puzzles go in only through submit_puzzle(), which always sets status = 'pending'.
+
+
+-- ---------------------------------------------------------------------
+--  HELPERS
+-- ---------------------------------------------------------------------
+
+-- Same normalising the game uses: uppercase, strip accents, letters only.
+create or replace function public.norm(t text)
+returns text language sql stable
+set search_path = public, extensions
+as $$
+  select regexp_replace(upper(extensions.unaccent(coalesce(t, ''))), '[^A-Z]', '', 'g');
+$$;
+
+-- How many people solved on clue 1..5, and missed (6).
+create or replace function public.puzzle_dist(pid uuid)
+returns int[] language sql stable security definer
+set search_path = public
+as $$
+  select array_agg(coalesce(x.c, 0)::int order by n)
+  from generate_series(1, 6) n
+  left join (select solved_on, count(*) c from plays where puzzle_id = pid group by solved_on) x
+    on x.solved_on = n;
+$$;
+
+-- Reaction totals for a puzzle.
+create or replace function public.puzzle_reactions(pid uuid)
+returns json language sql stable security definer
+set search_path = public
+as $$
+  select json_build_object(
+    'clever', count(*) filter (where kind = 'clever'),
+    'fair',   count(*) filter (where kind = 'fair'),
+    'hard',   count(*) filter (where kind = 'hard'))
+  from reactions where puzzle_id = pid;
+$$;
+
+
+-- ---------------------------------------------------------------------
+--  FUNCTIONS THE WEBSITE CALLS  (supabase.rpc('name', {...}))
+-- ---------------------------------------------------------------------
+
+-- Today's word (Central Time). Falls back to the most recent scheduled day.
+create or replace function public.get_today()
+returns json language sql stable security definer
+set search_path = public
+as $$
+  select json_build_object(
+    'id', p.id, 'category', p.category, 'clues', p.clues, 'alias', p.alias,
+    'pattern', p.pattern, 'letter_count', p.letter_count, 'created_at', p.created_at,
+    'day', d.day, 'dist', puzzle_dist(p.id), 'reactions', puzzle_reactions(p.id))
+  from daily d
+  join puzzles p on p.id = d.puzzle_id and p.status = 'approved'
+  where d.day <= (now() at time zone 'America/Chicago')::date
+  order by d.day desc
+  limit 1;
+$$;
+
+-- The mailbox: approved puzzles (newest 100), not including today's word.
+create or replace function public.get_mailbox()
+returns json language sql stable security definer
+set search_path = public
+as $$
+  select coalesce(json_agg(row_to_json(m) order by m.created_at desc), '[]'::json)
+  from (
+    select p.id, p.category, p.clues, p.alias, p.pattern, p.letter_count, p.created_at,
+           puzzle_dist(p.id) as dist, puzzle_reactions(p.id) as reactions
+    from puzzles p
+    where p.status = 'approved'
+      and p.id is distinct from (get_today() ->> 'id')::uuid
+    order by p.created_at desc
+    limit 100
+  ) m;
+$$;
+
+-- Check a guess. Returns {correct, close, answer}.
+-- The answer is only sent back when the guess is right or the last clue is used.
+create or replace function public.check_guess(pid uuid, guess text, clue_no int)
+returns json language plpgsql stable security definer
+set search_path = public, extensions
+as $$
+declare
+  a        record;
+  g        text := norm(guess);
+  targets  text[];
+  hit      boolean;
+  near     boolean;
+begin
+  select pa.answer, pa.alts into a
+  from puzzle_answers pa
+  join puzzles p on p.id = pa.puzzle_id
+  where pa.puzzle_id = pid and p.status = 'approved';
+
+  if not found then
+    return json_build_object('error', 'not_found');
+  end if;
+
+  select array_agg(norm(t)) into targets from unnest(array[a.answer] || a.alts) t;
+
+  hit := exists (select 1 from unnest(targets) t
+                 where g = t or g = t || 'S' or g || 'S' = t);
+
+  near := not hit and exists (select 1 from unnest(targets) t
+                              where length(t) > 4 and extensions.levenshtein(g, t) = 1);
+
+  return json_build_object(
+    'correct', hit,
+    'close',   near,
+    'answer',  case when hit or clue_no >= 5 then a.answer end);
+end;
+$$;
+
+-- Leave a puzzle. Checks everything, saves it as 'pending', returns its id.
+create or replace function public.submit_puzzle(
+  p_answer   text,
+  p_alts     text[],
+  p_category text,
+  p_clues    text[],
+  p_alias    text
+)
+returns uuid language plpgsql volatile security definer
+set search_path = public, extensions
+as $$
+declare
+  ans  text := upper(regexp_replace(trim(coalesce(p_answer, '')), '\s+', ' ', 'g'));
+  n    text := norm(p_answer);
+  c    text;
+  pid  uuid;
+begin
+  if length(n) < 2 or length(ans) > 24 or ans !~ '^[A-Z][A-Z \-'']*$' then
+    raise exception 'The word must be 2–24 letters.';
+  end if;
+  if char_length(trim(coalesce(p_category, ''))) not between 1 and 30 then
+    raise exception 'Say what kind of thing it is (up to 30 characters).';
+  end if;
+  if coalesce(array_length(p_clues, 1), 0) <> 5 then
+    raise exception 'Exactly five clues are needed.';
+  end if;
+  foreach c in array p_clues loop
+    if char_length(trim(coalesce(c, ''))) not between 6 and 120 then
+      raise exception 'Each clue must be 6–120 characters.';
+    end if;
+    if length(n) > 2 and position(n in norm(c)) > 0 then
+      raise exception 'The word cannot appear inside a clue.';
+    end if;
+  end loop;
+  if coalesce(array_length(p_alts, 1), 0) > 5 then
+    raise exception 'Up to five other answers.';
+  end if;
+
+  insert into puzzles (category, clues, alias, pattern, letter_count, status)
+  values (
+    lower(trim(p_category)),
+    (select array_agg(trim(x)) from unnest(p_clues) x),
+    coalesce(nullif(left(trim(coalesce(p_alias, '')), 24), ''), 'unsigned'),
+    regexp_replace(ans, '[^ ]', '_', 'g'),
+    length(n),
+    'pending')
+  returning id into pid;
+
+  insert into puzzle_answers (puzzle_id, answer, alts)
+  values (pid, ans,
+          coalesce((select array_agg(upper(left(trim(x), 24))) from unnest(p_alts) x
+                    where trim(x) <> ''), '{}'));
+  return pid;
+end;
+$$;
+
+
+-- ---------------------------------------------------------------------
+--  PERMISSIONS: the site may call only these functions
+-- ---------------------------------------------------------------------
+revoke execute on function public.norm(text)                                     from public, anon, authenticated;
+revoke execute on function public.puzzle_dist(uuid)                              from public, anon, authenticated;
+revoke execute on function public.puzzle_reactions(uuid)                         from public, anon, authenticated;
+revoke execute on function public.get_today()                                    from public, anon, authenticated;
+revoke execute on function public.get_mailbox()                                  from public, anon, authenticated;
+revoke execute on function public.check_guess(uuid, text, int)                   from public, anon, authenticated;
+revoke execute on function public.submit_puzzle(text, text[], text, text[], text) from public, anon, authenticated;
+grant  execute on function public.get_today()                                  to anon, authenticated;
+grant  execute on function public.get_mailbox()                                to anon, authenticated;
+grant  execute on function public.check_guess(uuid, text, int)                 to anon, authenticated;
+grant  execute on function public.submit_puzzle(text, text[], text, text[], text) to anon, authenticated;
+
+
+-- ---------------------------------------------------------------------
+--  STARTER PUZZLES (the five from the game), approved, with today's word
+-- ---------------------------------------------------------------------
+do $$
+declare pid uuid;
+begin
+  pid := public.submit_puzzle('LIGHTHOUSE', '{}', 'a place', array[
+    'I have kept the same promise for a very long time.',
+    'I only work while everyone else is asleep.',
+    'My whole job is to keep you away from me.',
+    'I stand alone where the land gives up.',
+    'Ships watch for my beam along the coast.'], 'the editor');
+  update public.puzzles set status = 'approved' where id = pid;
+  insert into public.daily (day, puzzle_id)
+  values ((now() at time zone 'America/Chicago')::date, pid);
+
+  pid := public.submit_puzzle('PATIENCE', '{}', 'a feeling', array[
+    'Gardeners are mostly made of me.',
+    'I grow thinner the longer the line gets.',
+    'Some people insist I am a virtue.',
+    'I am also a card game you play alone.',
+    'The ability to wait without complaining.'], 'slow walker');
+  update public.puzzles set status = 'approved' where id = pid;
+
+  pid := public.submit_puzzle('UMBRELLA', '{}', 'an object', array[
+    'I spend most of my life folded in a corner.',
+    'I am forgotten the moment I am not needed.',
+    'I open up when things get hard.',
+    'The wind is my oldest enemy.',
+    'You hold me over your head in the rain.'], 'anon');
+  update public.puzzles set status = 'approved' where id = pid;
+
+  pid := public.submit_puzzle('NOSTALGIA', '{}', 'a feeling', array[
+    'I make old songs sound better than they were.',
+    'A smell can summon me faster than a photograph.',
+    'I am homesick for a time, not a place.',
+    'My Greek roots mean “return” and “pain”.',
+    'A sentimental longing for the past.'], 'r.');
+  update public.puzzles set status = 'approved' where id = pid;
+
+  pid := public.submit_puzzle('BREAD', array['LOAF'], 'food', array[
+    'I rise when no one is watching.',
+    'Old slang for money.',
+    'Broken and shared at nearly every table on earth.',
+    'Flour, water, salt and a little patience.',
+    'You toast me in the morning.'], 'the baker’s kid');
+  update public.puzzles set status = 'approved' where id = pid;
+end $$;
+
+
+-- =====================================================================
+--  YOUR ADMIN CHEAT SHEET (run these in the SQL Editor when needed)
+-- =====================================================================
+-- See submissions waiting for review (with their answers):
+--   select p.id, p.created_at, p.alias, p.category, a.answer, p.clues
+--   from puzzles p join puzzle_answers a on a.puzzle_id = p.id
+--   where p.status = 'pending' order by p.created_at;
+--
+-- Approve or reject one:
+--   update puzzles set status = 'approved' where id = 'PASTE-ID-HERE';
+--   update puzzles set status = 'rejected' where id = 'PASTE-ID-HERE';
+--
+-- Schedule a word for a date:
+--   insert into daily (day, puzzle_id) values ('2026-12-02', 'PASTE-ID-HERE')
+--   on conflict (day) do update set puzzle_id = excluded.puzzle_id;
