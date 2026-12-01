@@ -479,3 +479,13 @@ grant  execute on function public.get_mailbox()   to anon, authenticated;
 --
 -- Someone unsubscribes:
 --   update subscribers set unsubscribed_at = now() where email = 'their@email.com';
+
+
+-- =====================================================================
+--  UPDATE 3 (applied Dec 1, 2026): opt out from "Your Privacy Choices"
+-- =====================================================================
+-- unsubscribe(p_email) marks an address unsubscribed and turns off update
+-- emails for any puzzle it left. Always answers true (never reveals who is listed).
+-- Delete someone's email entirely when they write to fewerlinescontact@gmail.com:
+--   delete from subscribers where email = 'their@email.com';
+--   delete from submitter_contacts where email = 'their@email.com';

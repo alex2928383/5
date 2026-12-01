@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="One word, described by a stranger in five lines. A quiet daily puzzle from the creator of Unsaid Letters.">
+<meta property="og:title" content="Fewer Lines">
+<meta property="og:description" content="One word, described by a stranger. The fewer lines you need, the closer you were.">
+<meta property="og:image" content="og-image.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<title>Your Privacy Choices — Fewer Lines</title>
+<style>
+/* Unsaid house style: white paper, black ink, Times; one letter sheet per page */
+:root{color-scheme:light;--ink:#0a0a0a;--muted:#666;--line:#d1d5db}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding:60px 18px 100px;background:#fff;color:var(--ink);font:17px/1.75 "Times New Roman",Times,serif;overflow-x:clip}
+.from{text-align:center;font-size:.8rem;font-style:italic;color:var(--muted);margin-bottom:14px}
+.mast{display:block;text-align:center;font-size:clamp(2rem,7vw,2.8rem);letter-spacing:6px;padding-left:6px;color:var(--ink);text-decoration:none;margin-bottom:8px}
+.subtitle{text-align:center;font-size:.75rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:46px}
+.sheet{max-width:700px;margin:0 auto 70px;padding:58px 64px 64px;border:1px solid var(--ink);box-shadow:0 0 0 1px #000,0 20px 40px rgba(0,0,0,.12);position:relative}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:40px;width:1px;background:#000;opacity:.15}
+h1{font-size:1.7rem;font-weight:400;margin:0 0 4px}
+.eff{font-style:italic;color:var(--muted);font-size:.92rem;margin:0 0 34px}
+h2{font-size:.74rem;font-weight:400;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:38px 0 6px}
+p,li{margin:0 0 14px}ul{padding-left:22px}
+a{color:inherit}
+.signature{margin-top:44px;font-style:italic;color:var(--muted);text-align:right}
+.back{display:inline-block;margin-top:30px;padding:10px 28px;border:1px solid var(--ink);text-decoration:none;letter-spacing:2px;text-transform:uppercase;font-size:.72rem;transition:.2s}
+.back:hover{background:#000;color:#fff}
+footer{max-width:700px;margin:0 auto;padding-top:20px;border-top:1px solid #e5e7eb;text-align:center;font-size:.85rem;color:#6b7280}
+footer a{text-decoration:none}footer a:hover{text-decoration:underline}
+@media(max-width:700px){.sheet{padding:40px 22px 50px}.sheet::before{display:none}}
+</style>
+</head>
+<body>
+<div class="from">From the creator of Unsaid Letters</div>
+<a class="mast" href="index.html">FEWER LINES</a>
+<div class="subtitle">One word, described by a stranger</div>
+<main class="sheet">
+<h1>Your Privacy Choices</h1>
+<p class="eff">Effective December 1, 2026</p>
+<p>Fewer Lines collects very little, and you stay in control of all of it. Here is everything you can do.</p>
+<h2>We don’t sell or share your information</h2>
+<p>We do not sell personal information, share it for advertising, or use it for targeted ads, so there is nothing you need to opt out of. If your browser sends a Global Privacy Control signal, we honor it automatically: we already treat everyone as opted out.</p>
+<h2>Stop update emails</h2>
+<p>Enter the address you signed up with and we’ll stop sending you notes about new features. If you left a puzzle, we’ll still tell you if it’s picked, unless you ask us to delete your address below.</p>
+<form id="unsub" autocomplete="off" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:6px 0 4px">
+<label style="flex:1 1 240px"><span style="display:block;font-size:.74rem;letter-spacing:1px;text-transform:uppercase;color:var(--muted)">Your email</span>
+<input id="unsubEmail" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" style="width:100%;border:0;border-bottom:1px solid var(--ink);padding:10px 4px;font:inherit;font-size:16px;background:transparent;outline:none"></label>
+<button class="back" type="submit" style="margin:0;background:#fff;cursor:pointer;font-family:inherit;color:var(--ink)">Unsubscribe</button>
+</form>
+<p id="unsubMsg" style="font-style:italic;color:var(--muted);font-size:.92rem;min-height:1.5em"></p>
+<p>Every email we send also has its own unsubscribe link.</p>
+<h2>Delete your email address or your puzzle</h2>
+<p>Write to <a href="mailto:fewerlinescontact@gmail.com">fewerlinescontact@gmail.com</a> from the address you gave us and say what you’d like removed: your email address, a puzzle you left, or both. We’ll delete it and confirm. For a puzzle, include the word and roughly when you left it.</p>
+<h2>See what we hold about you</h2>
+<p>Write to the same address and we’ll tell you what, if anything, we have linked to your email address.</p>
+<h2>Clear this browser</h2>
+<p>Remove everything Fewer Lines has kept in this browser: finished words, reactions, pending puzzles and settings. Your puzzles already sent to us are not affected.</p>
+<p><button class="back" id="clearLocal" type="button" style="margin:0;background:#fff;cursor:pointer;font-family:inherit;color:var(--ink)">Clear this browser’s Fewer Lines data</button></p>
+<p id="clearMsg" style="font-style:italic;color:var(--muted);font-size:.92rem;min-height:1.5em"></p>
+<h2>More detail</h2>
+<p>Read our <a href="privacy.html">Privacy Policy</a> and <a href="cookies.html">Cookie Policy</a>. Questions about any of this: <a href="mailto:fewerlinescontact@gmail.com">fewerlinescontact@gmail.com</a></p>
+<a class="back" href="index.html">Back to today’s word</a>
+</main>
+<footer>
+  <a href="note.html">Note from the Creator</a> &nbsp;·&nbsp; <a href="privacy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="terms.html">Terms of Service</a> &nbsp;·&nbsp; <a href="cookies.html">Cookie Policy</a> &nbsp;·&nbsp; <a href="choices.html">Your Privacy Choices</a>
+    <div style="margin-top:8px">Contact: <a href="mailto:fewerlinescontact@gmail.com">fewerlinescontact@gmail.com</a></div>
+  <div style="margin-top:12px">© 2026 Fewer Lines · from the creator of Unsaid Letters</div>
+</footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const RE=/^[^@\s<>]+@[^@\s<>]+\.[A-Za-z]{2,}$/;
+$('unsub').addEventListener('submit',async e=>{
+  e.preventDefault();const v=$('unsubEmail').value.trim();
+  if(!RE.test(v)){$('unsubMsg').textContent='That email address doesn’t look right.';return}
+  $('unsubMsg').textContent='One moment…';
+  try{
+    const r=await fetch('https://njnbprptgvfegakbyjws.supabase.co/rest/v1/rpc/unsubscribe',{method:'POST',
+      headers:{apikey:'sb_publishable__DTPY7ru9FYhPZX2ttnzvw_5fLGFR63','Content-Type':'application/json'},body:JSON.stringify({p_email:v})});
+    if(!r.ok)throw 0;
+    $('unsubEmail').value='';$('unsubMsg').textContent='Done. You won’t receive update emails at that address.';
+    try{localStorage.removeItem('fewerlines_joined')}catch(_){}
+  }catch(_){$('unsubMsg').textContent='That didn’t go through. Try again, or write to us.'}
+});
+$('clearLocal').addEventListener('click',()=>{
+  try{Object.keys(localStorage).filter(k=>k.startsWith('fewerlines_')).forEach(k=>localStorage.removeItem(k));
+    $('clearMsg').textContent='Cleared. Fewer Lines will start fresh in this browser.'}
+  catch(_){$('clearMsg').textContent='This browser didn’t allow it. You can clear site data in its settings instead.'}
+});
+}
+</script>
+</body>
+</html>

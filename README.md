@@ -29,5 +29,7 @@ It's a single static page with no build step.
 - `#mailbox` – words left by others
 - `#make` – leave one (unlocks after solving one)
 - `note.html` – note from the creator
+- `cookies.html` – cookie policy (no cookies; local storage only)
+- `choices.html` – your privacy choices (unsubscribe, clear browser data, deletion requests)
 - `privacy.html` – privacy policy
 - `terms.html` – terms of service
