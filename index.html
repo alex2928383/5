@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fewer Lines — Daily Puzzle</title>
+<style>
+/*
+VOICE: quiet, anonymous, a little wistful; the Unsaid house style
+IDEA: a stranger describes one word in five lines, each line a little less guarded
+PICTURE: the letter sheet, clues revealed like lines of a letter being written
+COLOUR and TYPE: white paper, black ink, greys for what is still hidden; Times New Roman throughout
+LAYOUT: centred masthead, three quiet tabs, one sheet per view, ruled footer
+*/
+:root{color-scheme:light;--ink:#0a0a0a;--muted:#666;--line:#d1d5db}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding:60px 18px 100px;background:#fff;color:var(--ink);font:17px/1.6 "Times New Roman",Times,serif;overflow-x:clip}
+h1{text-align:center;font-size:clamp(2.2rem,8vw,3.4rem);font-weight:400;letter-spacing:6px;margin:0 0 10px;padding-left:6px}
+.subtitle{text-align:center;font-size:.75rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:24px}
+.threshold{text-align:center;font-size:.95rem;color:#444;font-style:italic;margin-bottom:40px}
+nav{display:flex;justify-content:center;flex-wrap:wrap;margin-bottom:44px}
+nav a{color:var(--muted);text-decoration:none;font-size:.72rem;letter-spacing:2px;text-transform:uppercase;padding:12px 16px;border-bottom:1px solid transparent}
+nav .soon{font-style:italic;text-transform:none;letter-spacing:0;font-size:.8rem}
+.lockicon{display:block;margin:0 auto 18px}
+nav a.on{color:var(--ink);border-bottom-color:var(--ink)}
+.wrap{position:relative;z-index:2}
+.sheet{max-width:700px;margin:0 auto 70px;padding:58px 64px 64px;background:#fff;border:1px solid var(--ink);box-shadow:0 0 0 1px #000,0 20px 40px rgba(0,0,0,.12);position:relative}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:40px;width:1px;background:#000;opacity:.15}
+section{display:none}section.on{display:block}
+.label{display:block;font-size:.7rem;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin:0}
+h2{font-size:1.6rem;font-weight:400;margin:6px 0 4px;text-wrap:balance}
+.by{font-style:italic;color:var(--muted);font-size:.95rem;margin-bottom:30px}
+.draft{border:1px dashed var(--ink);padding:10px 14px;font-style:italic;font-size:.9rem;margin-bottom:24px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.draft a{color:inherit}
+/* clues */
+.pattern{text-align:center;letter-spacing:.5em;font-size:1.3rem;margin:4px 0 30px;padding-left:.5em;overflow-wrap:anywhere}
+.pattern small{display:block;letter-spacing:1px;font-size:.7rem;text-transform:uppercase;color:var(--muted);padding:0}
+ol.clues{list-style:none;padding:0;margin:0;counter-reset:c}
+.clue{display:grid;grid-template-columns:2.4em 1fr;gap:6px;padding:14px 0;border-bottom:1px solid var(--line);line-height:1.7;counter-increment:c}
+.clue::before{content:counter(c,upper-roman)".";color:var(--muted);font-size:.9rem;padding-top:2px}
+.clue.hidden{color:#bbb;font-style:italic}
+.clue.new{animation:in .8s ease}
+.clue .miss{display:block;font-size:.82rem;color:var(--muted);font-style:italic;margin-top:2px}
+.clue .miss s{text-decoration-thickness:1px}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.guess{display:flex;gap:12px;align-items:flex-end;margin-top:34px}
+input,textarea{width:100%;border:none;border-bottom:1px solid var(--ink);padding:10px 4px;margin-top:6px;font:inherit;font-size:16px;background:transparent;outline:none;color:var(--ink)}
+textarea{resize:vertical;min-height:52px;line-height:1.7}
+#gIn{font-size:1.2rem;letter-spacing:2px;text-transform:uppercase}
+.msg{text-align:center;font-style:italic;color:var(--muted);min-height:28px;margin:14px 0 0}
+.bar{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+.btn{padding:10px 28px;min-height:44px;border:1px solid var(--ink);background:#fff;color:var(--ink);font:inherit;letter-spacing:2px;text-transform:uppercase;font-size:.72rem;cursor:pointer;transition:.2s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.btn:hover:not(:disabled){background:#000;color:#fff}
+.btn:disabled{opacity:.35;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:1px dashed var(--ink);outline-offset:3px}
+.answer{text-align:center;margin-top:30px;padding:22px;background:var(--ink);color:#fff;animation:in .8s ease}
+.answer b{display:block;font-weight:400;font-size:1.8rem;letter-spacing:6px;padding-left:6px}
+.answer span{font-size:.7rem;letter-spacing:2px;text-transform:uppercase;opacity:.7}
+.signature{margin-top:40px;font-style:italic;color:var(--muted);text-align:right}
+/* distribution */
+.dist{margin:18px 0 6px;text-align:left}
+.drow{display:grid;grid-template-columns:5.2em 1fr 3em;gap:10px;align-items:center;font-size:.85rem;margin:5px 0}
+.drow .t{color:var(--muted)}
+.drow .b{height:14px;border:1px solid var(--ink);position:relative}
+.drow .b i{position:absolute;inset:0 auto 0 0;background:#bbb}
+.drow.me .b i{background:var(--ink)}.drow.me .t{color:var(--ink)}
+.drow .n{text-align:right;font-variant-numeric:tabular-nums}
+/* mailbox */
+.mb-head{display:flex;align-items:center;gap:24px;margin-bottom:30px}
+.mailbox{width:80px;height:60px;border:2px solid var(--ink);position:relative;flex:none;margin-bottom:16px}
+.mailbox::before{content:"";position:absolute;top:14px;left:9px;right:9px;height:2px;background:var(--ink)}
+.mailbox::after{content:"";position:absolute;bottom:-16px;left:33px;width:12px;height:16px;background:var(--ink)}
+.flag{position:absolute;right:-12px;top:12px;width:12px;height:4px;background:#000}
+.sortrow{display:flex;gap:4px;flex-wrap:wrap}
+.sortrow button{background:none;border:0;border-bottom:1px solid transparent;font:inherit;font-size:.7rem;letter-spacing:1px;text-transform:uppercase;color:var(--muted);padding:8px 10px;min-height:40px;cursor:pointer}
+.sortrow button.on{color:var(--ink);border-bottom-color:var(--ink)}
+.card{border:1px solid var(--ink);padding:24px 26px;margin-top:20px;display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap}
+.card.pending{border-style:dashed}
+.card h3{font-weight:400;font-size:1.15rem;margin:4px 0 2px;font-style:italic}
+.card .meta{font-size:.86rem;color:var(--muted)}
+.card.done{opacity:.55}
+/* make */
+.field{margin-top:26px}
+.hint{font-size:.78rem;color:var(--muted);font-style:italic;margin-top:6px}
+.gate{border:1px dashed var(--ink);padding:26px;text-align:center;font-style:italic;margin-top:24px}
+.checks{list-style:none;padding:0;margin:34px 0 0;font-size:.92rem}
+.checks li{padding:3px 0;color:var(--muted)}.checks li.ok{color:var(--ink)}
+.checks li::before{content:"○ "}.checks li.ok::before{content:"● "}
+.from{text-align:center;font-size:.8rem;font-style:italic;color:var(--muted);margin-bottom:14px}
+footer a{color:inherit;text-decoration:none}footer a:hover{text-decoration:underline}
+footer{max-width:700px;margin:0 auto;padding-top:20px;border-top:1px solid #e5e7eb;text-align:center;font-size:.85rem;color:#6b7280}
+#whispers{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.whisper{position:absolute;left:-40vw;white-space:nowrap;font-style:italic;color:rgba(0,0,0,.15);transition:transform 90s linear}
+/* overlay */
+.howlink{display:block;margin:-26px auto 34px;background:none;border:0;font:inherit;font-size:.72rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);text-decoration:underline;text-underline-offset:4px;cursor:pointer;min-height:44px}
+.howlink:hover{color:var(--ink)}
+.rules{max-width:460px;text-align:left}
+.rules .welcome{text-align:center;margin-bottom:22px}
+.rules ol{list-style:none;padding:0;margin:0 0 26px;counter-reset:r}
+.rules li{display:grid;grid-template-columns:2.2em 1fr;gap:4px;padding:10px 0;border-bottom:1px solid var(--line);counter-increment:r;font-size:.98rem}
+.rules li::before{content:counter(r,upper-roman)".";color:var(--muted);font-size:.9rem}
+.rules .ex{font-style:italic;color:var(--muted);font-size:.9rem;text-align:center;margin:0 0 24px}
+.rules .go{text-align:center}
+.veil{position:fixed;inset:0;background:rgba(255,255,255,.97);display:none;align-items:center;justify-content:center;padding:20px;z-index:20;opacity:0;transition:opacity .6s ease;overflow-y:auto}
+.veil.on{display:flex}.veil.show{opacity:1}
+.box{max-width:440px;width:100%;text-align:center;line-height:1.85;margin:auto}
+.box p{margin:0 0 14px}.soft{font-size:.88rem;color:#777}
+.caret{display:inline-block;width:6px;border-right:1px solid #444;animation:blink 1.1s steps(2,start) infinite}
+@keyframes blink{50%{opacity:0}}
+#after{opacity:0;transition:opacity 1.2s ease}
+.share{white-space:pre;font-size:1rem;letter-spacing:2px;line-height:1.5;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:16px 0}
+.react{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0 16px}
+.react button{background:#fff;border:1px solid var(--line);font:inherit;font-style:italic;font-size:.92rem;padding:8px 16px;min-height:44px;cursor:pointer;color:var(--ink)}
+.react button:hover:not(:disabled){border-color:var(--ink)}
+.react button.picked{border-color:var(--ink);background:var(--ink);color:#fff}
+.small{font-size:.78rem;color:var(--muted);font-style:italic;min-height:20px;margin-top:10px}
+@media(max-width:700px){.sheet{padding:40px 22px 50px}.sheet::before{display:none}.guess{flex-wrap:wrap}.guess .btn{flex:1}.card{padding:22px 20px}}
+@media(prefers-reduced-motion:reduce){.whisper,.clue.new,.answer{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<div id="whispers" aria-hidden="true"></div>
+
+<div class="wrap">
+  <div class="from">From the creator of Unsaid Letters</div>
+  <h1>FEWER LINES</h1>
+  <div class="subtitle">One word, described by a stranger</div>
+  <div class="threshold">The fewer lines you need, the closer you were. Every line gives a little more away.</div>
+  <button class="howlink" id="howBtn">How to play</button>
+
+  <nav>
+    <a href="#today" data-v="today">Today</a>
+    <a href="#mailbox" data-v="mailbox">Mailbox</a>
+    <a href="#make" data-v="make">Leave one</a>
+  </nav>
+
+  <!-- PLAY -->
+  <section class="sheet" id="v-play">
+    <div id="draftBar"></div>
+    <span class="label" id="pLabel"></span>
+    <h2 id="pCat"></h2>
+    <div class="by" id="pBy"></div>
+    <div class="pattern" id="pattern"></div>
+    <ol class="clues" id="clues"></ol>
+    <form class="guess" id="guessForm" autocomplete="off">
+      <div style="flex:1"><label class="label" for="gIn">Your guess</label><input id="gIn" maxlength="30" placeholder="…"></div>
+      <button class="btn" type="submit" id="gBtn">Guess</button>
+    </form>
+    <div class="msg" id="msg"></div>
+    <div class="bar"><button class="btn" id="nextBtn">Next clue</button></div>
+    <div id="answerBox"></div>
+    <div class="signature" id="pSig"></div>
+  </section>
+
+  <!-- MAILBOX -->
+  <section class="sheet" id="v-mailbox">
+    <div class="mb-head"><div class="mailbox"><div class="flag"></div></div><div><span class="label">Words left by others</span><h2 style="margin:4px 0 0">Mailbox</h2></div></div>
+    <div class="sortrow" id="sortrow"><button data-s="new" class="on">Newest</button><button data-s="clever">Most clever</button><button data-s="hard">Hardest</button></div>
+    <div id="cards"></div>
+  </section>
+
+  <!-- MAKE -->
+  <section class="sheet" id="v-make">
+    <span class="label">Leave one</span>
+    <h2>Dear stranger,</h2>
+    <p class="by" style="margin-bottom:0">Choose one word. Describe it in five lines, each a little less guarded than the last.</p>
+    <div id="gate"></div>
+    <form id="makeForm" autocomplete="off">
+      <div class="field"><label class="label" for="mAns">The word</label><input id="mAns" maxlength="24" placeholder="Only you will know it" style="text-transform:uppercase;letter-spacing:2px"></div>
+      <div class="field"><label class="label" for="mAlt">Also accept (optional)</label><input id="mAlt" maxlength="80" placeholder="Other answers that should count, separated by commas"></div>
+      <div class="field"><label class="label" for="mCat">It is…</label><input id="mCat" maxlength="30" placeholder="a feeling, a place, an object"></div>
+      <div id="clueFields"></div>
+      <div class="field"><label class="label" for="mAlias">Signed as (optional)</label><input id="mAlias" maxlength="24" placeholder="unsigned"></div>
+      <ul class="checks" id="checks"></ul>
+      <div class="bar" style="margin-top:30px">
+        <button type="button" class="btn" id="try">Try it first</button>
+        <button type="submit" class="btn" id="send">Seal &amp; send</button>
+      </div>
+    </form>
+    <div class="signature">— unsigned</div>
+  </section>
+
+  <footer>
+    <a href="note.html">Note from the Creator</a> &nbsp;·&nbsp; <a href="privacy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="terms.html">Terms of Service</a>
+    <div style="margin-top:12px">© 2026 Fewer Lines · from the creator of Unsaid Letters</div>
+  </footer>
+</div>
+
+<div class="veil" id="rulesVeil" role="dialog" aria-labelledby="rulesTitle">
+  <div class="box rules">
+    <p class="welcome" id="rulesTitle">Welcome to <strong>FEWER LINES</strong>.<br>
+    <span style="font-size:.95rem;color:#444">A stranger has chosen one word and described it in five lines, each a little less guarded than the last.</span></p>
+    <ol>
+      <li><span>You begin with the first line. Guess the word whenever you think you know it.</span></li>
+      <li><span>A wrong guess, or <em>Next clue</em>, reveals another line. Spelling slips don’t count against you.</span></li>
+      <li><span>Find it in as few lines as you can. The fewer you need, the closer you were.</span></li>
+      <li><span>Read one, then leave one: a word of your own, for someone you’ll never meet.</span></li>
+    </ol>
+    <p class="ex">A new word waits here every day.</p>
+    <div class="go"><button class="btn" id="rulesEnter">enter</button></div>
+  </div>
+</div>
+
+<div class="veil" id="veil" role="dialog" aria-live="polite">
+  <div class="box">
+    <p><span id="l1"></span><span class="caret" id="caret"></span></p>
+    <p><span id="l2"></span></p>
+    <p class="soft"><span id="l3"></span></p>
+    <div id="after"></div>
+  </div>
+</div>
+
+<script>
+{
+const mk=(id,answer,cat,alias,clues,days,dist,r,alts=[])=>({id,answer,cat,alias,clues,alts,created:Date.now()-days*864e5,dist,reactions:{clever:r[0],fair:r[1],hard:r[2]},status:'approved'});
+const SAMPLE=[
+  mk('d1','LIGHTHOUSE','a place','the editor',[
+    'I have kept the same promise for a very long time.',
+    'I only work while everyone else is asleep.',
+    'My whole job is to keep you away from me.',
+    'I stand alone where the land gives up.',
+    'Ships watch for my beam along the coast.'],0,[18,41,96,88,37,26],[0,0,0]),
+  mk('m1','PATIENCE','a feeling','slow walker',[
+    'Gardeners are mostly made of me.',
+    'I grow thinner the longer the line gets.',
+    'Some people insist I am a virtue.',
+    'I am also a card game you play alone.',
+    'The ability to wait without complaining.'],1,[9,22,60,41,30,18],[44,30,6]),
+  mk('m2','UMBRELLA','an object','anon',[
+    'I spend most of my life folded in a corner.',
+    'I am forgotten the moment I am not needed.',
+    'I open up when things get hard.',
+    'The wind is my oldest enemy.',
+    'You hold me over your head in the rain.'],2,[31,58,120,44,12,5],[71,22,3]),
+  mk('m3','NOSTALGIA','a feeling','r.',[
+    'I make old songs sound better than they were.',
+    'A smell can summon me faster than a photograph.',
+    'I am homesick for a time, not a place.',
+    'My Greek roots mean “return” and “pain”.',
+    'A sentimental longing for the past.'],4,[4,19,52,61,40,33],[96,18,21]),
+  mk('m4','BREAD','food','the baker’s kid',[
+    'I rise when no one is watching.',
+    'Old slang for money.',
+    'Broken and shared at nearly every table on earth.',
+    'Flour, water, salt and a little patience.',
+    'You toast me in the morning.'],5,[12,40,77,30,9,4],[38,41,2],['LOAF'])
+];
+let puzzles=[...SAMPLE];
+try{puzzles.push(...JSON.parse(localStorage.getItem('fewerlines_mine')||'[]'))}catch(_){}
+let solvedIds=new Set();try{solvedIds=new Set(JSON.parse(localStorage.getItem('fewerlines_solved')||'[]'))}catch(_){}
+const save=()=>{try{localStorage.setItem('fewerlines_mine',JSON.stringify(puzzles.filter(p=>p.mine)));localStorage.setItem('fewerlines_solved',JSON.stringify([...solvedIds]))}catch(_){}};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>s.toUpperCase().normalize('NFD').replace(/[^A-Z]/g,'');
+const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
+const daily=puzzles[0];
+let G=null,sortBy='new';
+const ROMAN=['I','II','III','IV','V'];
+
+/* ---------- routing ---------- */
+function route(){
+  let v=location.hash.slice(1)||'today';
+  if(!['today','play','mailbox','make'].includes(v))v='today';
+  if(v==='today'&&(!G||G.p!==daily))start(daily);
+  if(v==='play'&&!G)start(daily);
+  const sec=v==='today'||v==='play'?'play':v;
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='v-'+sec));
+  const navKey=sec==='play'?(G.p===daily?'today':G.p.draft?'make':'mailbox'):v;
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===navKey));
+  if(sec==='mailbox')renderCards();
+  if(sec==='make')renderGate();
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- play ---------- */
+function start(p){
+  G={p,shown:1,log:[[],[],[],[],[]],over:false,won:false,reacted:false};
+  $('pLabel').textContent=p===daily?'Today’s word · '+new Date().toLocaleDateString(undefined,{month:'long',day:'numeric'}):p.draft?'Your draft':'From the mailbox';
+  $('pCat').textContent='It is '+p.cat+'.';
+  $('pBy').textContent='described by '+p.alias;
+  $('pSig').textContent='— '+p.alias;
+  $('draftBar').innerHTML=p.draft?'<div class="draft"><span>Only you can see this draft.</span><a href="#make">Back to writing</a></div>':'';
+  $('answerBox').innerHTML='';$('msg').textContent='';$('gIn').value='';
+  render(true);
+}
+function patternHTML(){
+  const a=G.p.answer;
+  const shown=G.over?a.split('').join(' '):a.split('').map(c=>c===' '?' ':'_').join(' ');
+  return esc(shown)+`<small>${norm(a).length} letters</small>`;
+}
+function render(fresh){
+  $('pattern').innerHTML=patternHTML();
+  $('clues').innerHTML=G.p.clues.map((c,i)=>{
+    const vis=i<G.shown||G.over;
+    const misses=G.log[i].filter(x=>x.t==='miss').map(x=>`<s>${esc(x.g)}</s>`).join(', ');
+    return `<li class="clue${vis?'':' hidden'}${!fresh&&i===G.shown-1&&!G.over&&G.justRevealed?' new':''}"><div>${vis?esc(c):'still unwritten…'}${misses?`<span class="miss">${misses}</span>`:''}</div></li>`;
+  }).join('');
+  G.justRevealed=false;
+  const lock=G.over;
+  $('gIn').disabled=$('gBtn').disabled=lock;
+  $('nextBtn').disabled=lock||G.shown>=5;
+  $('nextBtn').textContent=G.shown>=5?'No more clues':'Next clue';
+}
+function reveal(){if(G.shown<5){G.shown++;G.justRevealed=true}}
+$('nextBtn').onclick=()=>{if(G.over||G.shown>=5)return;G.log[G.shown-1].push({t:'skip'});reveal();$('msg').textContent='';render()};
+$('guessForm').addEventListener('submit',e=>{
+  e.preventDefault();if(G.over)return;
+  const raw=$('gIn').value.trim();if(!raw)return;
+  const g=norm(raw),targets=[G.p.answer,...G.p.alts].map(norm);
+  const hit=targets.some(t=>g===t||g===t+'S'||g+'S'===t);
+  const idx=G.shown-1;
+  if(hit){G.log[idx].push({t:'hit',g:raw});G.over=true;G.won=true;end();return}
+  if(targets.some(t=>t.length>4&&lev(g,t)===1)){$('msg').textContent='So close. Check the spelling; that one is free.';return}
+  if(G.log.flat().some(x=>x.g&&norm(x.g)===g)){$('msg').textContent='You have already said that.';return}
+  G.log[idx].push({t:'miss',g:raw});$('gIn').value='';
+  if(G.shown>=5){G.over=true;end();return}
+  reveal();$('msg').textContent='Not that. Another line appears.';render();
+});
+
+function typeText(el,text,speed,done){let i=0;el.textContent='';if(!text){done&&done();return}const t=setInterval(()=>{el.textContent+=text.charAt(i++);if(i>=text.length){clearInterval(t);done&&done()}},speed)}
+function openVeil(lines,afterFn){
+  const v=$('veil');['l1','l2','l3'].forEach(id=>$(id).textContent='');
+  $('caret').style.display='';$('after').style.opacity='0';$('after').innerHTML='';
+  v.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.add('show')));
+  setTimeout(()=>typeText($('l1'),lines[0],30,()=>{$('caret').style.display='none';
+    setTimeout(()=>typeText($('l2'),lines[1],30,()=>setTimeout(()=>typeText($('l3'),lines[2],24,()=>{afterFn();$('after').style.opacity='1'}),300)),350)}),500);
+}
+function closeVeil(){const v=$('veil');v.classList.remove('show');setTimeout(()=>v.classList.remove('on'),600)}
+
+function end(){
+  const p=G.p,at=G.won?G.shown:6;
+  render();
+  $('msg').textContent='';
+  $('answerBox').innerHTML=`<div class="answer"><span>The word was</span><b>${esc(p.answer)}</b></div>`;
+  $('pSig').textContent=G.won?'— found on clue '+ROMAN[G.shown-1]:'— left unspoken';
+  if(!p.draft){p.dist[at-1]++;solvedIds.add(p.id);save()}
+  const total=p.dist.reduce((a,b)=>a+b,0),max=Math.max(...p.dist);
+  const early=p.dist.slice(0,Math.max(at-1,0)).reduce((a,b)=>a+b,0);
+  const share=`FEWER LINES · ${p===daily?new Date().toLocaleDateString():'mailbox'}\n`+
+    G.log.slice(0,G.shown).map((l,i)=>ROMAN[i].padEnd(4)+(l.map(x=>x.t==='hit'?'■':x.t==='miss'?'✕':'·').join(' ')||'·')).join('\n');
+  const lines=G.won?[
+      G.shown===1?'You heard it in the very first line.':`You found it on the ${['first','second','third','fourth','fifth'][G.shown-1]} line.`,
+      p.draft?'The clues work. Someone else will feel that too.':`Only ${Math.round(early/total*100)}% of people got there sooner.`,
+      p.draft?'This was only a draft.':`${total} people have read this one.`]
+    :['Some words stay just out of reach.',`It was ${p.answer.toLowerCase()}, all along.`,p.draft?'This was only a draft.':`${total} people have read this one.`];
+  openVeil(lines,()=>{
+    const a=$('after');
+    a.innerHTML=(p.draft?'':`<div class="dist">${p.dist.map((n,i)=>`<div class="drow${i===at-1?' me':''}"><span class="t">${i<5?'Clue '+ROMAN[i]:'Missed'}</span><span class="b"><i style="width:${(n/max*100).toFixed(1)}%"></i></span><span class="n">${n}</span></div>`).join('')}</div>`)+
+      `<div class="share" id="share"></div>`+
+      (p.draft?'':`<span class="label">Leave a word for ${esc(p.alias)}</span><div class="react">${[['clever','clever'],['fair','fair'],['hard','too hard']].map(([k,t])=>`<button data-r="${k}">${t}</button>`).join('')}</div>`)+
+      `<div class="bar" style="margin-top:4px"><button class="btn" id="copy">Copy</button>
+       <a class="btn" href="#make" id="onward">${p.draft?'Back to writing':'Leave one'}</a>
+       <button class="btn" id="closeV">Close</button></div><div class="small" id="copied"></div>`;
+    $('share').textContent=share;
+    a.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{
+      if(G.reacted)return;G.reacted=true;p.reactions[b.dataset.r]++;save();
+      b.classList.add('picked');a.querySelectorAll('[data-r]').forEach(x=>x.disabled=true);
+      $('copied').textContent='Your word was left, unsigned.';
+    });
+    $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(share);$('copied').textContent='copied.'}catch(_){$('copied').textContent='copying isn’t allowed here; select the text instead.'}};
+    $('closeV').onclick=closeVeil;$('onward').onclick=closeVeil;
+  });
+}
+
+/* ---------- mailbox ---------- */
+const avg=p=>{const t=p.dist.reduce((a,b)=>a+b,0);return t?p.dist.reduce((s,n,i)=>s+n*(i+1),0)/t:0};
+function renderCards(){
+  const list=puzzles.filter(p=>p!==daily);
+  const key={new:p=>-p.created,clever:p=>-p.reactions.clever,hard:p=>-avg(p)}[sortBy];
+  list.sort((a,b)=>(a.status==='pending')-(b.status==='pending')||key(a)-key(b));
+  $('cards').innerHTML=list.map(p=>{
+    const t=p.dist.reduce((a,b)=>a+b,0),ago=Math.round((Date.now()-p.created)/864e5);
+    const missed=t?Math.round(p.dist[5]/t*100):0;
+    if(p.status==='pending')return `<div class="card pending"><div><span class="label">Awaiting approval</span><h3>It is ${esc(p.cat)}.</h3>
+      <div class="meta">described by ${esc(p.alias)} · just now</div></div>
+      <div class="bar" style="margin:0"><button class="btn" data-play="${esc(p.id)}">Read yours</button></div></div>`;
+    const done=solvedIds.has(p.id);
+    return `<div class="card${done?' done':''}"><div><span class="label">${ago===0?'Today':ago===1?'Yesterday':ago+' days ago'}${done?' · read':''}</span><h3>It is ${esc(p.cat)}.</h3>
+      <div class="meta">described by ${esc(p.alias)} · ${t} read · usually found on clue ${t?ROMAN[Math.min(4,Math.round(avg(p))-1)]||'V':'—'} · ${missed}% never did · ${p.reactions.clever} clever</div></div>
+      <button class="btn" data-play="${esc(p.id)}"${done?' disabled':''}>${done?'Read':'Open'}</button></div>`;
+  }).join('')||'<p class="by">The mailbox is empty.</p>';
+}
+$('cards').addEventListener('click',e=>{
+  const pl=e.target.closest('[data-play]'),ok=e.target.closest('[data-ok]');
+  if(pl&&!pl.disabled){start(puzzles.find(p=>p.id===pl.dataset.play));location.hash='play';route()}
+  if(ok){const p=puzzles.find(p=>p.id===ok.dataset.ok);p.status='approved';p.created=Date.now();save();renderCards()}
+});
+$('sortrow').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sortBy=b.dataset.s;
+  $('sortrow').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderCards()});
+
+/* ---------- make ---------- */
+const COMING_SOON=false; // set to false to open the Leave one page
+let gateOpen=false;
+function renderGate(){
+  if(COMING_SOON){
+    $('makeForm').style.display='none';
+    $('gate').innerHTML=`<div class="gate"><svg class="lockicon" width="38" height="46" viewBox="0 0 38 46" aria-hidden="true"><path d="M9 20v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#0a0a0a" stroke-width="2"/><rect x="2" y="20" width="34" height="24" fill="#fff" stroke="#0a0a0a" stroke-width="2"/><circle cx="19" cy="30" r="3" fill="#0a0a0a"/><path d="M19 32v6" stroke="#0a0a0a" stroke-width="2"/></svg>
+      <span class="label" style="margin-bottom:8px">Coming soon</span>
+      This page is still sealed.<br><span style="font-size:.92rem;color:var(--muted)">Soon you’ll be able to choose a word, describe it in five lines, and leave it for a stranger. Until then, read the ones already waiting.</span>
+      <div class="bar"><a class="btn" href="#today">Today’s word</a><a class="btn" href="#mailbox">The mailbox</a></div></div>`;
+    return;
+  }
+  const can=gateOpen||solvedIds.size>0;
+  $('makeForm').style.display=can?'':'none';
+  $('gate').innerHTML=can?'':`<div class="gate">Read one before you leave one.<br><span style="font-size:.88rem;color:var(--muted)">Finish today’s word or any puzzle in the mailbox, and this page will open.</span>
+    <div class="bar"><a class="btn" href="#today">Today’s word</a><a class="btn" href="#mailbox">The mailbox</a></div></div>`;
+  check();
+}
+const PH=['The most guarded line. Only a few should get it here.','A little warmer.','Now they should start to suspect.','Almost a giveaway.','The plain truth. Anyone should get it now.'];
+$('clueFields').innerHTML=PH.map((ph,i)=>`<div class="field"><label class="label" for="k${i}">Clue ${ROMAN[i]}</label><textarea id="k${i}" maxlength="120" rows="1" placeholder="${ph}"></textarea></div>`).join('')+
+  '<p class="hint">Write as if the word were speaking, or about it. Never use the word itself.</p>';
+function readForm(){
+  return {answer:$('mAns').value.trim().toUpperCase().replace(/\s+/g,' '),
+    alts:$('mAlt').value.split(',').map(s=>s.trim().toUpperCase()).filter(Boolean),
+    cat:$('mCat').value.trim().toLowerCase()||'something',
+    alias:$('mAlias').value.trim()||'unsigned',
+    clues:[0,1,2,3,4].map(i=>$('k'+i).value.trim())};
+}
+function check(){
+  const f=readForm(),a=norm(f.answer);
+  const leaks=a.length>2&&f.clues.some(c=>norm(c).includes(a));
+  const checks=[
+    [a.length>=2,'A word of at least two letters'],
+    [/^[A-Z][A-Z \-']*$/.test(f.answer),'Only letters (spaces are fine)'],
+    [$('mCat').value.trim().length>0,'Say what kind of thing it is'],
+    [f.clues.every(c=>c.length>=6),'Five lines written'],
+    [!leaks,'The word never appears in a clue']
+  ];
+  $('checks').innerHTML=checks.map(([ok,t])=>`<li class="${ok?'ok':''}">${esc(t)}</li>`).join('');
+  const ready=checks.every(c=>c[0]);
+  $('try').disabled=$('send').disabled=!ready;
+  return ready?f:null;
+}
+$('makeForm').addEventListener('input',check);
+$('try').onclick=()=>{const f=check();if(!f)return;start({...f,id:'draft',draft:true,dist:[0,0,0,0,0,0],reactions:{clever:0,fair:0,hard:0}});location.hash='play';route()};
+$('makeForm').addEventListener('submit',e=>{
+  e.preventDefault();const f=check();if(!f)return;
+  puzzles.push({...f,id:'u'+Date.now(),created:Date.now(),dist:[0,0,0,0,0,0],reactions:{clever:0,fair:0,hard:0},status:'pending',mine:true});
+  save();$('makeForm').reset();check();
+  openVeil(['This word is no longer yours.','It has been sealed and left in the mailbox.','A stranger will read your five lines soon.'],()=>{
+    $('after').innerHTML='<div class="bar"><a class="btn" href="#mailbox" id="toMb">See the mailbox</a></div>';$('toMb').onclick=closeVeil;
+  });
+});
+
+/* ---------- whispers ---------- */
+const WH=['“the first line is always the most honest.”','“a stranger chose this word for you.”','“guess early. be wrong. it’s fine.”','“some things are easier to describe than to name.”','“it was there in the second line, too.”'];
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const layer=$('whispers');
+  const spawn=()=>{const q=document.createElement('div');q.className='whisper';q.textContent=WH[Math.floor(Math.random()*WH.length)];
+    q.style.top=Math.random()*95+'vh';layer.appendChild(q);requestAnimationFrame(()=>requestAnimationFrame(()=>q.style.transform='translateX(170vw)'));setTimeout(()=>q.remove(),92000)};
+  spawn();setInterval(spawn,15000);
+}
+/* ---------- rules pop-up ---------- */
+const rulesV=$('rulesVeil');
+const showRules=()=>{rulesV.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>rulesV.classList.add('show')));setTimeout(()=>$('rulesEnter').focus(),300)};
+const hideRules=()=>{rulesV.classList.remove('show');setTimeout(()=>rulesV.classList.remove('on'),600);try{localStorage.setItem('fewerlines_welcomed','1')}catch(_){}};
+$('rulesEnter').onclick=hideRules;
+$('howBtn').onclick=showRules;
+rulesV.addEventListener('click',e=>{if(e.target===rulesV)hideRules()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&rulesV.classList.contains('on'))hideRules()});
+let welcomed=false;try{welcomed=!!localStorage.getItem('fewerlines_welcomed')}catch(_){}
+if(!welcomed)showRules();
+
+route();
+}
+</script>
+</body>
+</html>
