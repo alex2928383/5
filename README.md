@@ -13,23 +13,13 @@ It's a single static page with no build step.
 - **Locally:** open `index.html` in a browser.
 - **Online (GitHub Pages):** in the repo go to **Settings → Pages**, set *Source* to **Deploy from a branch**, choose `main` and `/ (root)`, and save. After a minute the site is live at `https://<your-username>.github.io/<repo-name>/`.
 
-## How it works today
+## How it works
 
-- Everything runs in the browser. Sample puzzles are built into `index.html`.
-- Puzzles you send in, your reactions and which puzzles you've read are saved in your own browser (`localStorage`), so other players can't see them yet.
-- Submitted puzzles show to their author as "awaiting approval"; real moderation arrives with the database.
-
-## Next step: make it shared
-
-To let strangers actually play each other's words, connect a database (for example Supabase, which Unsaid already uses):
-
-| Table     | Columns |
-|-----------|---------|
-| `puzzles` | `id`, `answer`, `alts`, `category`, `clues` (5 lines), `alias`, `status` (pending / approved / rejected), `created_at` |
-| `plays`   | `id`, `puzzle_id`, `solved_on` (1–5, or 6 for missed), `reaction` (clever / fair / hard), `created_at` |
-| `daily`   | `date`, `puzzle_id` |
-
-Set row-level security so visitors can only insert puzzles as `pending`, can only read `approved` puzzles, and never receive the `answer` before they finish (check guesses with a database function instead).
+- The page talks to a Supabase database (`supabase.sql` has the full setup and later updates).
+- A new word appears every midnight, Central Time. If no word is scheduled for a date, the next approved word in the queue is used.
+- Every finished game and reaction is recorded, so the stats players see are real.
+- Puzzles people leave arrive as *pending*; approve them in Supabase (see the cheat sheet at the bottom of the first part of `supabase.sql`).
+- This browser only remembers which words you've finished, your reactions, and puzzles you've sent that are still awaiting approval.
 
 ## Pages
 

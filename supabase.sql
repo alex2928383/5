@@ -361,3 +361,91 @@ end $$;
 -- Schedule a word for a date:
 --   insert into daily (day, puzzle_id) values ('2026-12-02', 'PASTE-ID-HERE')
 --   on conflict (day) do update set puzzle_id = excluded.puzzle_id;
+
+
+-- =====================================================================
+--  UPDATE 1 (applied Nov 30, 2026): new word every midnight, Central Time
+-- =====================================================================
+-- get_today() now picks the next approved word automatically when no word
+-- is scheduled for today: never-used words first (oldest first), then the
+-- least recently used. You can still schedule a word for a date in `daily`.
+-- Mailbox shows past daily words and approved community words only, never
+-- today's word or one scheduled ahead.
+
+create or replace function public.chicago_today()
+returns date language sql stable
+as $$ select (now() at time zone 'America/Chicago')::date $$;
+
+alter table public.puzzles add column if not exists source text not null default 'community'
+  check (source in ('editor', 'community'));
+
+drop function if exists public.get_today();
+create function public.get_today()
+returns json language plpgsql volatile security definer
+set search_path = public
+as $$
+declare
+  d   date := chicago_today();
+  pid uuid;
+  r   json;
+begin
+  select dl.puzzle_id into pid
+  from daily dl join puzzles p on p.id = dl.puzzle_id and p.status = 'approved'
+  where dl.day = d;
+
+  if pid is null then
+    select p.id into pid
+    from puzzles p
+    left join (select puzzle_id, max(day) as last_day from daily group by puzzle_id) u
+      on u.puzzle_id = p.id
+    where p.status = 'approved'
+      and not exists (select 1 from daily f where f.puzzle_id = p.id and f.day > d)
+    order by u.last_day nulls first, p.created_at
+    limit 1;
+    if pid is null then return null; end if;
+    insert into daily (day, puzzle_id) values (d, pid)
+    on conflict (day) do update set puzzle_id = excluded.puzzle_id
+      where not exists (select 1 from puzzles p2 where p2.id = daily.puzzle_id and p2.status = 'approved');
+    select puzzle_id into pid from daily where day = d;
+  end if;
+
+  select json_build_object(
+    'id', p.id, 'category', p.category, 'clues', p.clues, 'alias', p.alias,
+    'pattern', p.pattern, 'letter_count', p.letter_count, 'created_at', p.created_at,
+    'day', d,
+    'number', (select count(*) from daily x where x.day <= d),
+    'seconds_to_next', ceil(extract(epoch from ((d + 1)::timestamp at time zone 'America/Chicago') - now()))::int,
+    'dist', puzzle_dist(p.id), 'reactions', puzzle_reactions(p.id))
+  into r from puzzles p where p.id = pid;
+  return r;
+end;
+$$;
+
+create or replace function public.get_mailbox()
+returns json language sql stable security definer
+set search_path = public
+as $$
+  select coalesce(json_agg(row_to_json(m) order by m.created_at desc), '[]'::json)
+  from (
+    select p.id, p.category, p.clues, p.alias, p.pattern, p.letter_count,
+           coalesce((select max(day) from daily dl where dl.puzzle_id = p.id)::timestamptz, p.created_at) as created_at,
+           puzzle_dist(p.id) as dist, puzzle_reactions(p.id) as reactions
+    from puzzles p
+    where p.status = 'approved'
+      and not exists (select 1 from daily dl where dl.puzzle_id = p.id and dl.day >= chicago_today())
+      and (p.source = 'community'
+           or exists (select 1 from daily dl where dl.puzzle_id = p.id and dl.day < chicago_today()))
+    order by 7 desc
+    limit 100
+  ) m;
+$$;
+
+revoke execute on function public.chicago_today() from public, anon, authenticated;
+revoke execute on function public.get_today()     from public, anon, authenticated;
+revoke execute on function public.get_mailbox()   from public, anon, authenticated;
+grant  execute on function public.get_today()     to anon, authenticated;
+grant  execute on function public.get_mailbox()   to anon, authenticated;
+
+-- Your own starter words: mark them as editor words so they stay out of the
+-- mailbox until their day has passed.
+-- update public.puzzles set source = 'editor' where alias = 'the editor';
