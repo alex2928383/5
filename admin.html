@@ -56,6 +56,10 @@ ol.clues li::before{content:counter(c,upper-roman)".";color:var(--muted);font-si
 .result{margin-top:16px;border:1px dashed var(--ink);padding:16px 18px;display:none}
 .result.on{display:block}
 .result p{margin:0 0 8px}
+.mailhead p{margin:0 0 4px}
+.mailpreview{width:100%;height:760px;border:1px solid var(--line);margin:12px 0;background:#f2f2f2}
+.steps{margin:6px 0 10px;padding-left:22px;font-size:.95rem}.steps li{margin-bottom:4px}
+kbd{font:inherit;font-size:.85em;border:1px solid var(--line);padding:0 5px}
 .result textarea{width:100%;min-height:220px;font:inherit;font-size:15px;line-height:1.5;border:1px solid var(--line);padding:10px;resize:vertical}
 .result .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 table{width:100%;border-collapse:collapse;font-size:.95rem}
@@ -96,6 +100,7 @@ td.n{white-space:nowrap}
     <h2 style="margin-top:34px">Coming up</h2>
     <p class="secnote">Today and every day already scheduled. Empty days are filled from the queue at midnight.</p>
     <div id="upcoming"></div>
+    <div class="result" id="emailPanel"><div class="inner"></div></div>
   </div>
   </main>
 </div>
@@ -157,8 +162,83 @@ function render(){
     </article>`}).join(''):'<p class="empty">Nothing waiting. The mailbox is quiet.</p>';
   $('upcoming').innerHTML=o.upcoming.length?`<table class="stack"><thead><tr><th>Day</th><th>Word</th><th>Signed</th><th>Maker told</th></tr></thead><tbody>${
     o.upcoming.map(u=>`<tr><td class="n" data-l="Day">${esc(fmtDay(u.day))}${u.day===o.today?' · today':''}</td><td data-l="Word" style="letter-spacing:2px">${esc(u.answer)}</td><td data-l="Signed">${esc(u.alias)}</td>
-      <td data-l="Maker told">${u.source==='editor'?'<span class="meta">your word</span>':u.notified_at?'Emailed '+esc(fmtWhen(u.notified_at)):u.has_email?`<span class="meta">not yet</span> <button class="btn" style="min-height:32px;padding:4px 10px;margin-left:6px" data-mark="${esc(u.puzzle_id||'')}">Mark as sent</button>`:'<span class="meta">no email left</span>'}</td></tr>`).join('')}</tbody></table>`
+      <td data-l="Maker told">${u.source==='editor'?'<span class="meta">your word</span>':u.notified_at?'Emailed '+esc(fmtWhen(u.notified_at)):u.has_email?`<span class="meta">not yet</span> <button class="btn" style="min-height:36px;padding:4px 12px;margin-left:6px" data-prep="${esc(u.puzzle_id||'')}">Prepare email</button>`:'<span class="meta">no email left</span>'}</td></tr>`).join('')}</tbody></table>`
     :'<p class="empty">Nothing scheduled yet.</p>';
+}
+
+/* ---------- the "you were picked" email ---------- */
+const FROM_ACCOUNT='fewerlinescontact@gmail.com';
+function buildEmail(d){
+  const date=new Date(d.day+'T12:00:00');
+  const long=date.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  const short=date.toLocaleDateString('en-US',{month:'long',day:'numeric'});
+  const subject=`Your puzzle was chosen · ${short}`;
+  const text=[`Dear ${d.alias},`,'','After delicate consideration we have chosen your precious puzzle!','',
+    `Your word will be ${d.answer}, and on its day strangers everywhere will read your five lines, starting with the most guarded one:`,'',
+    `“${d.first_clue}”`,'',`It will be published on ${long} (Today’s word No. ${d.number}), from midnight Central Time.`,'',
+    'Until then, please keep the word to yourself. The fewer people who know, the better your first line will land.','',
+    'Visit Fewer Lines: https://fewerlines.com','','Changed your mind? Reply to this email before then, and we’ll quietly take it down.','',
+    '— the editor, Fewer Lines','','You’re receiving this because you left a puzzle on Fewer Lines and asked to hear back. Your choices: https://fewerlines.com/choices.html'].join('\n');
+  const F="font-family:'Times New Roman',Times,serif;color:#0a0a0a";
+  const body=`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f2f2;${F}"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border:1px solid #0a0a0a;${F}">
+<tr><td style="padding:40px 44px 36px;${F}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding-bottom:20px;border-bottom:1px solid #d1d5db">
+<img src="https://fewerlines.com/icon-192.png" width="44" height="44" alt="" style="display:block;margin:0 auto 12px;border:0">
+<div style="font-size:24px;letter-spacing:5px;${F}">FEWER LINES</div></td></tr></table>
+<p style="font-size:18px;margin:24px 0 18px;${F}">Dear ${esc(d.alias)},</p>
+<p style="font-size:23px;line-height:1.35;margin:0 0 18px;${F}">After delicate consideration we have chosen your precious puzzle!</p>
+<p style="font-size:17px;line-height:1.65;margin:0 0 16px;${F}">Your word will be <span style="letter-spacing:2px">${esc(d.answer)}</span>, and on its day strangers everywhere will read your five lines, starting with the most guarded one:</p>
+<p style="font-size:18px;font-style:italic;line-height:1.6;margin:0 0 24px;padding-left:16px;border-left:1px solid #0a0a0a;${F}">“${esc(d.first_clue)}”</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0a0a0a" bgcolor="#0a0a0a"><tr><td align="center" bgcolor="#0a0a0a" style="padding:22px 16px;background:#0a0a0a">
+<div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#cfcfcf;font-family:'Times New Roman',Times,serif">It will be published on</div>
+<div style="font-size:26px;color:#ffffff;margin:6px 0;font-family:'Times New Roman',Times,serif">${esc(long)}</div>
+<div style="font-size:14px;font-style:italic;color:#cfcfcf;font-family:'Times New Roman',Times,serif">Today’s word No. ${esc(d.number)} · from midnight, Central Time</div>
+</td></tr></table>
+<p style="font-size:17px;line-height:1.65;margin:24px 0 22px;${F}">Until then, please keep the word to yourself. The fewer people who know, the better your first line will land.</p>
+<p style="text-align:center;margin:0 0 22px"><a href="https://fewerlines.com" style="display:inline-block;padding:12px 28px;border:1px solid #0a0a0a;color:#0a0a0a;text-decoration:none;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-family:'Times New Roman',Times,serif">Visit Fewer Lines</a></p>
+<p style="font-size:15px;line-height:1.6;font-style:italic;color:#666666;margin:0 0 18px;font-family:'Times New Roman',Times,serif">Changed your mind? Reply to this email before then, and we’ll quietly take it down.</p>
+<p style="text-align:right;font-style:italic;color:#666666;margin:0;font-family:'Times New Roman',Times,serif">— the editor, Fewer Lines</p>
+</td></tr></table>
+<p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#666666;max-width:560px;margin:16px auto 0">You’re receiving this because you left a puzzle on Fewer Lines and asked to hear back. <a href="https://fewerlines.com/choices.html" style="color:#444444">Your privacy choices</a> · From the creator of Unsaid Letters</p>
+</td></tr></table>`;
+  return {subject,text,body,doc:`<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">${body}</body></html>`};
+}
+async function copyRich(html,text){
+  try{
+    if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){
+      await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);return true}
+  }catch(_){}
+  const holder=document.createElement('div');holder.contentEditable='true';holder.style.cssText='position:fixed;left:-10000px;top:0;width:640px';holder.innerHTML=html;document.body.appendChild(holder);
+  const range=document.createRange();range.selectNodeContents(holder);const sel=getSelection();sel.removeAllRanges();sel.addRange(range);
+  let ok=false;try{ok=document.execCommand('copy')}catch(_){}
+  sel.removeAllRanges();holder.remove();return ok;
+}
+const gmailUrl=(to,subject)=>`https://mail.google.com/mail/?authuser=${encodeURIComponent(FROM_ACCOUNT)}&view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}`;
+async function showEmail(box,id){
+  box.innerHTML='<p class="meta">Preparing the email…</p>';
+  const d=await rpc('admin_email_payload',{p_key:pass,p_id:id});
+  if(!d||d.error){box.innerHTML=`<p>${esc(d&&d.error||'Could not prepare the email.')}</p>`;return}
+  if(!d.email){box.innerHTML='<p class="meta">No email address was left with this puzzle, so there is no one to tell.</p>';return}
+  const m=buildEmail(d);
+  box.innerHTML=`<div class="mailhead"><p><span class="label">To</span>${esc(d.email)}</p><p><span class="label">Subject</span>${esc(m.subject)}</p></div>
+    <iframe class="mailpreview" title="Preview of the email" sandbox></iframe>
+    <ol class="steps"><li><b>Open in Gmail</b> copies this email and opens a new message from ${esc(FROM_ACCOUNT)}, already addressed.</li>
+      <li>Click into the message and paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>, or <kbd>⌘</kbd>+<kbd>V</kbd> on a Mac). The design comes with it.</li>
+      <li>Send it, then come back and click <b>Mark as sent</b>.</li></ol>
+    <div class="row"><button class="btn dark" data-gmail>Open in Gmail</button><button class="btn" data-copyrich>Copy email again</button><button class="btn" data-sent>Mark as sent</button></div>
+    <p class="meta" data-note role="status" aria-live="polite">${d.notified_at?'Already marked as sent on '+esc(fmtWhen(d.notified_at))+'.':''}</p>`;
+  box.querySelector('iframe').srcdoc=m.doc;
+  const note=box.querySelector('[data-note]');
+  box.querySelector('[data-gmail]').onclick=async()=>{
+    const ok=await copyRich(m.body,m.text);
+    const w=window.open(gmailUrl(d.email,m.subject),'_blank');
+    note.innerHTML=(ok?'Copied. In the new Gmail message, click into the body and paste.':'Copying wasn’t allowed by this browser. Use “Copy email again”, then paste into Gmail.')+
+      (w?'':` Gmail didn’t open in a new tab: <a href="${esc(gmailUrl(d.email,m.subject))}" target="_blank" rel="noopener">open it here</a>.`);
+  };
+  box.querySelector('[data-copyrich]').onclick=async()=>{note.textContent=(await copyRich(m.body,m.text))?'Copied. Paste it into the Gmail message.':'This browser didn’t allow copying.'};
+  const ms=box.querySelector('[data-sent]');
+  ms.onclick=async()=>{ms.disabled=true;try{const x=await rpc('admin_mark_notified',{p_key:pass,p_id:id});if(x&&x.error)throw new Error(x.error);ms.textContent='Marked as sent';note.textContent='Marked as sent.';setTimeout(()=>load().catch(()=>{}),1500)}catch(err){ms.disabled=false;ms.textContent='Try again'}};
 }
 
 $('pending').addEventListener('click',async e=>{
@@ -172,22 +252,11 @@ $('pending').addEventListener('click',async e=>{
       const day=card.querySelector('.day').value;
       if(!day)throw new Error('Choose a day first.');
       const r=await pick(id,day);
-      let html=`<p><b style="font-weight:400">Picked for ${esc(fmtDay(r.day))}</b> · Today’s word No. ${esc(r.number)}</p><p class="meta">${esc(r.draft?'Here is the email, ready for you to send.':r.note)}</p>`;
-      if(r.draft){
-        html+=`<p class="meta">Send it yourself to <b style="font-weight:400;font-style:normal">${esc(r.email)}</b>:</p>
-          <p><span class="label">Subject</span>${esc(r.draft.subject)}</p>
-          <textarea readonly>${esc(r.draft.text)}</textarea>
-          <div class="row"><button class="btn" data-copy>Copy email text</button>
-          <a class="btn" href="mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent(r.draft.subject)}&body=${encodeURIComponent(r.draft.text)}">Open in my email app</a>
-          <button class="btn dark" data-sent>Mark as sent</button></div>`;
-      }
-      res.innerHTML=html;
-      const cp=res.querySelector('[data-copy]');
-      if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(res.querySelector('textarea').value);cp.textContent='Copied'}catch(_){res.querySelector('textarea').select()}};
-      const ms=res.querySelector('[data-sent]');
-      if(ms)ms.onclick=async()=>{ms.disabled=true;try{const x=await rpc('admin_mark_notified',{p_key:pass,p_id:id});if(x&&x.error)throw new Error(x.error);ms.textContent='Marked as sent';setTimeout(()=>load().catch(()=>{}),1200)}catch(err){ms.disabled=false;ms.textContent='Try again'}};
       card.querySelector('.actions').remove();
-      if(!r.draft)setTimeout(()=>load().catch(()=>{}),2500);
+      res.innerHTML=`<p><b style="font-weight:400">Picked for ${esc(fmtDay(r.day))}</b> · Today’s word No. ${esc(r.number)}</p>`;
+      if(r.sent){res.insertAdjacentHTML('beforeend','<p class="meta">The email was sent automatically.</p>');setTimeout(()=>load().catch(()=>{}),2500)}
+      else if(!r.email&&!(r.draft)){res.insertAdjacentHTML('beforeend','<p class="meta">No email address was left with this puzzle, so there is no one to tell.</p>');setTimeout(()=>load().catch(()=>{}),2500)}
+      else{const box=document.createElement('div');res.appendChild(box);await showEmail(box,id)}
     }else{
       const r=await rpc('admin_set_status',{p_key:pass,p_id:id,p_status:act==='approve'?'approved':'rejected'});
       if(r&&r.error)throw new Error(r.error);
@@ -202,8 +271,9 @@ $('pending').addEventListener('click',async e=>{
 });
 
 $('upcoming').addEventListener('click',async e=>{
-  const b=e.target.closest('[data-mark]');if(!b||!b.dataset.mark)return;b.disabled=true;
-  try{const x=await rpc('admin_mark_notified',{p_key:pass,p_id:b.dataset.mark});if(x&&x.error)throw new Error(x.error);await load()}catch(_){b.disabled=false;b.textContent='Try again'}
+  const b=e.target.closest('[data-prep]');if(!b||!b.dataset.prep)return;
+  const panel=$('emailPanel');panel.classList.add('on');panel.scrollIntoView({behavior:'smooth',block:'start'});
+  try{await showEmail(panel.querySelector('.inner'),b.dataset.prep)}catch(err){panel.querySelector('.inner').innerHTML=`<p>${esc(err.message)}</p>`}
 });
 function show(desk){$('gateView').classList.toggle('hidden',desk);$('deskView').classList.toggle('hidden',!desk)}
 async function open(){
