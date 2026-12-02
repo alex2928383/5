@@ -155,7 +155,7 @@ function render(){
     </article>`}).join(''):'<p class="empty">Nothing waiting. The mailbox is quiet.</p>';
   $('upcoming').innerHTML=o.upcoming.length?`<table class="stack"><thead><tr><th>Day</th><th>Word</th><th>Signed</th><th>Maker told</th></tr></thead><tbody>${
     o.upcoming.map(u=>`<tr><td class="n" data-l="Day">${esc(fmtDay(u.day))}${u.day===o.today?' · today':''}</td><td data-l="Word" style="letter-spacing:2px">${esc(u.answer)}</td><td data-l="Signed">${esc(u.alias)}</td>
-      <td data-l="Maker told">${u.source==='editor'?'<span class="meta">your word</span>':u.notified_at?'Emailed '+esc(fmtWhen(u.notified_at)):u.has_email?'<span class="meta">not yet</span>':'<span class="meta">no email left</span>'}</td></tr>`).join('')}</tbody></table>`
+      <td data-l="Maker told">${u.source==='editor'?'<span class="meta">your word</span>':u.notified_at?'Emailed '+esc(fmtWhen(u.notified_at)):u.has_email?`<span class="meta">not yet</span> <button class="btn" style="min-height:32px;padding:4px 10px;margin-left:6px" data-mark="${esc(u.puzzle_id||'')}">Mark as sent</button>`:'<span class="meta">no email left</span>'}</td></tr>`).join('')}</tbody></table>`
     :'<p class="empty">Nothing scheduled yet.</p>';
 }
 
@@ -170,19 +170,22 @@ $('pending').addEventListener('click',async e=>{
       const day=card.querySelector('.day').value;
       if(!day)throw new Error('Choose a day first.');
       const r=await pick(id,day);
-      let html=`<p><b style="font-weight:400">Picked for ${esc(fmtDay(r.day))}</b> · Today’s word No. ${esc(r.number)}</p><p class="meta">${esc(r.note)}</p>`;
+      let html=`<p><b style="font-weight:400">Picked for ${esc(fmtDay(r.day))}</b> · Today’s word No. ${esc(r.number)}</p><p class="meta">${esc(r.draft?'Here is the email, ready for you to send.':r.note)}</p>`;
       if(r.draft){
         html+=`<p class="meta">Send it yourself to <b style="font-weight:400;font-style:normal">${esc(r.email)}</b>:</p>
           <p><span class="label">Subject</span>${esc(r.draft.subject)}</p>
           <textarea readonly>${esc(r.draft.text)}</textarea>
           <div class="row"><button class="btn" data-copy>Copy email text</button>
-          <a class="btn" href="mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent(r.draft.subject)}&body=${encodeURIComponent(r.draft.text)}">Open in my email app</a></div>`;
+          <a class="btn" href="mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent(r.draft.subject)}&body=${encodeURIComponent(r.draft.text)}">Open in my email app</a>
+          <button class="btn dark" data-sent>Mark as sent</button></div>`;
       }
       res.innerHTML=html;
       const cp=res.querySelector('[data-copy]');
       if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(res.querySelector('textarea').value);cp.textContent='Copied'}catch(_){res.querySelector('textarea').select()}};
+      const ms=res.querySelector('[data-sent]');
+      if(ms)ms.onclick=async()=>{ms.disabled=true;try{const x=await rpc('admin_mark_notified',{p_key:pass,p_id:id});if(x&&x.error)throw new Error(x.error);ms.textContent='Marked as sent';setTimeout(()=>load().catch(()=>{}),1200)}catch(err){ms.disabled=false;ms.textContent='Try again'}};
       card.querySelector('.actions').remove();
-      setTimeout(()=>load().catch(()=>{}),r.draft?60000:2500);
+      if(!r.draft)setTimeout(()=>load().catch(()=>{}),2500);
     }else{
       const r=await rpc('admin_set_status',{p_key:pass,p_id:id,p_status:act==='approve'?'approved':'rejected'});
       if(r&&r.error)throw new Error(r.error);
@@ -196,6 +199,10 @@ $('pending').addEventListener('click',async e=>{
   }
 });
 
+$('upcoming').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-mark]');if(!b||!b.dataset.mark)return;b.disabled=true;
+  try{const x=await rpc('admin_mark_notified',{p_key:pass,p_id:b.dataset.mark});if(x&&x.error)throw new Error(x.error);await load()}catch(_){b.disabled=false;b.textContent='Try again'}
+});
 function show(desk){$('gateView').classList.toggle('hidden',desk);$('deskView').classList.toggle('hidden',!desk)}
 async function open(){
   $('gateMsg').textContent='Opening…';
