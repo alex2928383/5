@@ -67,6 +67,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .answer{text-align:center;margin-top:30px;padding:22px;background:var(--ink);color:#fff;animation:in .8s ease}
 .answer b{display:block;font-weight:400;font-size:1.8rem;letter-spacing:6px;padding-left:6px}
 .answer span{font-size:.7rem;letter-spacing:2px;text-transform:uppercase;opacity:.7}
+.pastnav{display:flex;justify-content:center;gap:10px 22px;flex-wrap:wrap;margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+.pastnav:empty{display:none}
+.pastnav a{color:var(--ink);font-size:.78rem;letter-spacing:2px;text-transform:uppercase;text-underline-offset:5px;min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
+.pastlist{list-style:none;padding:0;margin:10px 0 0}
+.pastlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 18px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
+.pastlist .no{font-size:.72rem;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.pastlist .what{font-size:1.15rem;font-style:italic;margin:2px 0}
+.pastlist .meta{font-size:.88rem;color:var(--muted)}
+.pastlist .done{font-size:.72rem;letter-spacing:1px;text-transform:uppercase;color:var(--ink);margin-left:6px}
+.pastlist .empty{display:block;font-style:italic;color:var(--muted);border:0}
+@media(max-width:600px){.pastlist li{grid-template-columns:minmax(0,1fr)}.pastlist .btn{width:100%}}
 .nextword{text-align:center;font-style:italic;color:var(--muted);font-size:.92rem;margin-top:22px;min-height:1px}
 .nextword b{font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
 .retry{margin-top:14px}
@@ -206,7 +217,17 @@ main:focus{outline:none}
     <div class="bar"><button class="btn" id="nextBtn">Next clue</button></div>
     <div id="answerBox"></div>
     <div class="nextword" id="nextWord" aria-live="polite"></div>
+    <nav class="pastnav" id="pastNav" aria-label="More words"></nav>
     <div class="signature" id="pSig"></div>
+  </section>
+
+  <!-- PAST WORDS -->
+  <section class="sheet" id="v-past" aria-labelledby="pastTitle">
+    <span class="label">Every word so far</span>
+    <h2 id="pastTitle">Past words</h2>
+    <p class="by">Missed a day? Each stranger’s word stays here, ready to play.</p>
+    <ul class="pastlist" id="pastList" aria-live="polite"></ul>
+    <div class="bar"><a class="btn" href="#today">Back to today’s word</a></div>
   </section>
 
 
@@ -249,7 +270,7 @@ main:focus{outline:none}
     <p class="fine" id="footMsg">A short, quiet note when Fewer Lines changes. Never shared.</p>
   </form>
   <footer>
-    <a href="note.html">Note from the Creator</a> &nbsp;·&nbsp; <a href="privacy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="terms.html">Terms of Service</a> &nbsp;·&nbsp; <a href="cookies.html">Cookie Policy</a> &nbsp;·&nbsp; <a href="choices.html">Your Privacy Choices</a>
+    <a href="#past">Past words</a> &nbsp;·&nbsp; <a href="note.html">Note from the Creator</a> &nbsp;·&nbsp; <a href="privacy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="terms.html">Terms of Service</a> &nbsp;·&nbsp; <a href="cookies.html">Cookie Policy</a> &nbsp;·&nbsp; <a href="choices.html">Your Privacy Choices</a>
     <div style="margin-top:8px">Contact: <a href="mailto:fewerlinescontact@gmail.com">fewerlinescontact@gmail.com</a></div>
     <div style="margin-top:12px">© 2026 Fewer Lines · from the creator of <a class="unsaid" href="https://letterunsaid.com">Unsaid Letters</a></div>
   </footer>
@@ -317,7 +338,7 @@ const fromServer=(o,kind)=>({id:o.id,kind,cat:o.category,alias:o.alias,clues:o.c
   dist:(o.dist||[0,0,0,0,0,0]).map(Number),reactions:o.reactions||{clever:0,fair:0,hard:0},
   created:o.day||o.created_at,number:o.number});
 
-let daily=null,G=null,nextAt=0,loadError=false;
+let daily=null,G=null,nextAt=0,loadError=false,past=null,pastError=false;
 
 /* ---------- loading ---------- */
 async function loadAll(){
@@ -330,6 +351,33 @@ async function loadAll(){
     const before=mine.length;mine=mine.filter(p=>!live.has(p.id));if(mine.length!==before)store('fewerlines_mine',mine);
   }catch(e){loadError=true}
 }
+async function loadPast(){
+  try{const m=await rpc('get_past',{p_limit:60});past=(m||[]).map(o=>fromServer(o,'past'));pastError=false}
+  catch(e){pastError=true}
+}
+const longDay=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+const sumDist=a=>a.reduce((x,y)=>x+y,0);
+function renderPast(){
+  const ul=$('pastList');
+  if(pastError){ul.innerHTML='<li class="empty">The past words could not be reached. Check your connection and try again.</li>';return}
+  if(!past){ul.innerHTML='<li class="empty">Opening the past words…</li>';return}
+  if(!past.length){ul.innerHTML='<li class="empty">There are no past words yet. Come back tomorrow.</li>';return}
+  ul.innerHTML=past.map((p,i)=>{
+    const t=sumDist(p.dist),solved=t?Math.round((t-p.dist[5])/t*100):0,mine=results[p.id];
+    const when=(i===0&&isYesterday(p.created))?'Yesterday':longDay(p.created);
+    const stats=t?`${t} read · ${solved}% found it`:'no one has read it yet';
+    const btn=mine?'See yours':'Play';
+    return `<li><div><div class="no">No. ${esc(p.number)} · ${esc(when)}${mine?`<span class="done"> · ${mine.won?'found':'read'}</span>`:''}</div>
+      <div class="what">It is ${esc(p.cat)}.</div><div class="meta">described by ${esc(p.alias)} · ${esc(stats)}</div></div>
+      <button class="btn" type="button" data-past="${esc(p.id)}" aria-label="${mine?'See your result for':'Play'} word No. ${esc(p.number)}, ${esc(when)}, ${esc(p.cat)}">${esc(btn)}</button></li>`;
+  }).join('');
+}
+function isYesterday(day){const y=new Date(daily?daily.created+'T12:00:00':Date.now());y.setDate(y.getDate()-1);return y.toISOString().slice(0,10)===day}
+$('pastList').addEventListener('click',e=>{const b=e.target.closest('[data-past]');if(!b)return;const p=(past||[]).find(x=>x.id===b.dataset.past);if(p){start(p);location.hash='play'}});
+async function openYesterday(){
+  if(!past)await loadPast();
+  if(past&&past.length){start(past[0]);history.replaceState(null,'','#play');route()}else{location.hash='past'}
+}
 function showLoadError(){
   $('pLabel').textContent='';$('pCat').textContent='Today’s word could not be reached.';
   $('pBy').innerHTML='Check your connection and try again.<br><button class="btn retry" id="retry">Try again</button>';
@@ -341,7 +389,8 @@ function showLoadError(){
 /* ---------- routing ---------- */
 function route(){
   let v=location.hash.slice(1)||'today';
-  if(!['today','play','make'].includes(v))v='today';
+  if(v==='yesterday'){openYesterday();return}
+  if(!['today','play','make','past'].includes(v))v='today';
   const sec=v==='today'||v==='play'?'play':v;
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='v-'+sec));
   if(sec==='play'){
@@ -353,9 +402,10 @@ function route(){
     else if(v==='today'&&(!G||G.p.id!==daily.id))start(daily);
     else if(v==='play'&&!G)start(daily);
   }
-  const navKey=sec==='play'?(G&&G.p.kind==='draft'?'make':'today'):v;
+  const navKey=sec==='play'?(G&&G.p.kind==='draft'?'make':G&&G.p.kind==='past'?'past':'today'):v;
   document.querySelectorAll('nav a').forEach(a=>{const on=a.dataset.v===navKey;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(sec==='make')renderGate();
+  if(sec==='past'){renderPast();if(!past&&!pastError)loadPast().then(renderPast)}
 }
 window.addEventListener('hashchange',()=>{route();const m=$('main');if(m&&!document.querySelector('.veil.on')){m.focus({preventScroll:true});const nav=document.querySelector('nav');if(nav&&nav.getBoundingClientRect().top<=0)window.scrollTo({top:m.offsetTop-nav.offsetHeight-8})}});
 
@@ -365,8 +415,10 @@ function start(p){
   const done=p.kind!=='draft'&&results[p.id];
   G={p,shown:done?done.shown:1,log:done?done.log:[[],[],[],[],[]],over:!!done,won:done?done.won:false,
      answer:p.kind==='draft'?p.answer:(done?done.answer:null),busy:false};
-  const when=p.kind==='daily'?new Date(p.created+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric'}):'';
-  $('pLabel').textContent=p.kind==='daily'?`Today’s word · No. ${p.number} · ${when}`:p.kind==='draft'?'Your draft':'A word from a stranger';
+  const when=p.kind==='daily'||p.kind==='past'?new Date(p.created+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric'}):'';
+  $('pLabel').textContent=p.kind==='daily'?`Today’s word · No. ${p.number} · ${when}`:p.kind==='past'?`Past word · No. ${p.number} · ${longDay(p.created)}`:p.kind==='draft'?'Your draft':'A word from a stranger';
+  $('pastNav').innerHTML=p.kind==='daily'?'<a href="#yesterday">Play yesterday’s word</a><a href="#past">All past words</a>'
+    :p.kind==='past'?'<a href="#today">Back to today’s word</a><a href="#past">All past words</a>':'';
   $('pCat').textContent='It is '+p.cat+'.';
   $('pBy').textContent='described by '+p.alias;
   $('draftBar').innerHTML=p.kind==='draft'?`<div class="draft"><span>${p.pending?'Only you can see this until it is approved.':'Only you can see this draft.'}</span><a href="#make">Back to writing</a></div>`:'';
@@ -440,7 +492,7 @@ function showResult(){
 }
 function shareText(){
   const p=G.p;
-  return `FEWER LINES · ${p.kind==='daily'?'No. '+p.number:'mailbox'}\n`+
+  return `FEWER LINES · ${p.kind==='daily'||p.kind==='past'?'No. '+p.number:'draft'}\n`+
     G.log.slice(0,G.shown).map((l,i)=>ROMAN[i].padEnd(4)+(l.map(x=>x.t==='hit'?'■':x.t==='miss'?'✕':'·').join(' ')||'·')).join('\n');
 }
 async function end(){
@@ -448,6 +500,7 @@ async function end(){
   render();$('msg').textContent='';showResult();
   if(!draft){
     results[p.id]={won:G.won,shown:G.shown,log:G.log,answer:G.answer};store('fewerlines_results',results);
+    if(p.kind==='past'&&past){const q=past.find(x=>x.id===p.id);if(q)q.dist=p.dist}
     try{await insert('plays',{puzzle_id:p.id,solved_on:at});p.dist[at-1]++}catch(_){}
   }
   tickNext();
@@ -469,7 +522,7 @@ async function end(){
         <div class="joinrow"><label><span class="label">Your email</span><input type="email" id="endEmail" maxlength="254" autocomplete="email" placeholder="you@example.com"></label><button class="btn" type="submit">Keep me posted</button></div>
         <p class="fine" id="endMsg">Never shared. Leave any time.</p></form>`)+
       `<div class="bar" style="margin-top:4px"><button class="btn" id="copy">Copy</button>
-       <a class="btn" href="#make" id="onward">${draft?'Back to writing':'Leave one'}</a>
+       <a class="btn" href="#make" id="onward">${draft?'Back to writing':'Leave one'}</a>${draft?'':'<a class="btn" href="#past" id="toPast">Past words</a>'}
        <button class="btn" id="closeV">Close</button></div><div class="small" id="copied"></div>`;
     $('share').textContent=shareText();
     a.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{
@@ -480,7 +533,7 @@ async function end(){
       catch(_){a.querySelectorAll('[data-r]').forEach(x=>x.disabled=false);b.classList.remove('picked');$('copied').textContent='That didn’t send. Try again.'}
     });
     $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText());$('copied').textContent='copied.'}catch(_){$('copied').textContent='copying isn’t allowed here; select the text instead.'}};
-    $('closeV').onclick=closeVeil;$('onward').onclick=closeVeil;
+    $('closeV').onclick=closeVeil;$('onward').onclick=closeVeil;if($('toPast'))$('toPast').onclick=closeVeil;
     if($('endJoin'))wireJoin('endJoin','endEmail','endMsg','end_screen');
   });
 }
@@ -511,7 +564,7 @@ function tickNext(){
 async function checkMidnight(){
   if(!nextAt||Date.now()<nextAt+2000)return;
   const old=daily&&daily.id;nextAt=0;
-  await loadAll();
+  await loadAll();past=null;
   if(daily&&daily.id!==old&&(!G||G.p.kind==='daily'||G.over)&&(location.hash||'#today')==='#today'){G=null;route()}
 }
 setInterval(()=>{tickNext();checkMidnight()},20000);

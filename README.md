@@ -28,6 +28,7 @@ It's a single static page with no build step.
 
 - `#today` – today's word
 - `#make` – leave one (unlocks after solving one)
+- `#past` – past words, all playable; `#yesterday` opens yesterday’s word
 - `note.html` – note from the creator
 - `cookies.html` – cookie policy (no cookies; local storage only)
 - `choices.html` – your privacy choices (unsubscribe, clear browser data, deletion requests)
