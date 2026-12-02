@@ -36,19 +36,29 @@ a{color:inherit}
 footer{max-width:700px;margin:0 auto;padding-top:20px;border-top:1px solid #e5e7eb;text-align:center;font-size:.85rem;color:#6b7280}
 footer a{text-decoration:none}footer a:hover{text-decoration:underline}
 @media(max-width:700px){.sheet{padding:40px 22px 50px}.sheet::before{display:none}}
+a.unsaid{color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}a.unsaid:hover{color:var(--ink)}
+.skip{position:absolute;left:12px;top:-60px;z-index:50;background:#0a0a0a;color:#fff;padding:10px 16px;text-decoration:none;font-size:.9rem}
+.skip:focus{top:12px}
+main:focus{outline:none}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:1px dashed #0a0a0a;outline-offset:3px}
+footer a{display:inline-block;padding:8px 4px}
+@media(max-width:700px){body{padding:28px 14px 80px}.subtitle{margin-bottom:26px}h1{font-size:1.5rem}.back{display:flex;justify-content:center;min-height:44px;align-items:center}}
 </style>
 </head>
 <body>
-<div class="from">From the creator of Unsaid Letters</div>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<div class="from">From the creator of <a class="unsaid" href="https://letterunsaid.com">Unsaid Letters</a></div>
 <a class="mast" href="index.html">FEWER LINES</a>
 <div class="subtitle">One word, described by a stranger</div>
-<main class="sheet">
+</header>
+<main class="sheet" id="main" tabindex="-1">
 <h1>A note from the creator</h1>
 <p class="eff">Why this exists</p>
 <p>At my first office job, I spent my breaks playing the daily word games on my phone. I loved them. They were clever, quick, and something to look forward to every day.</p>
 <p>But after a while I noticed something missing. Every answer came from nowhere. There was no one behind the puzzle, and no one on the other side of it. I solved it, closed the app, and the moment was gone.</p>
 <p>I wanted to change that. Who is behind the answer is the part I care about most.</p>
-<p>I made Unsaid Letters as a quiet place for the words people never got to say. Fewer Lines comes from the same place. Every word here was chosen by a real person, and every clue is how they see it. When you solve one, you’re not just finding an answer. For a moment, you’re seeing the world the way a stranger does.</p>
+<p>I made <a class="unsaid" href="https://letterunsaid.com">Unsaid Letters</a> as a quiet place for the words people never got to say. Fewer Lines comes from the same place. Every word here was chosen by a real person, and every clue is how they see it. When you solve one, you’re not just finding an answer. For a moment, you’re seeing the world the way a stranger does.</p>
 <p>So read one. Then leave one. Someone you’ll never meet is waiting to read the way you see things.</p>
 <p>The pulse of this place is human connection. Thank you for being part of it.</p>
 <div class="signature">— the creator of Unsaid Letters</div>
@@ -57,7 +67,7 @@ footer a{text-decoration:none}footer a:hover{text-decoration:underline}
 <footer>
   <a href="note.html">Note from the Creator</a> &nbsp;·&nbsp; <a href="privacy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="terms.html">Terms of Service</a> &nbsp;·&nbsp; <a href="cookies.html">Cookie Policy</a> &nbsp;·&nbsp; <a href="choices.html">Your Privacy Choices</a>
     <div style="margin-top:8px">Contact: <a href="mailto:fewerlinescontact@gmail.com">fewerlinescontact@gmail.com</a></div>
-  <div style="margin-top:12px">© 2026 Fewer Lines · from the creator of Unsaid Letters</div>
+  <div style="margin-top:12px">© 2026 Fewer Lines · from the creator of <a class="unsaid" href="https://letterunsaid.com">Unsaid Letters</a></div>
 </footer>
 </body>
 </html>

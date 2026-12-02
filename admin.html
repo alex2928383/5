@@ -71,8 +71,9 @@ td.n{white-space:nowrap}
 </head>
 <body>
 <div class="wrap">
-  <h1>FEWER LINES</h1>
-  <div class="sub">The editor’s desk · private</div>
+  <header><h1>FEWER LINES</h1>
+  <div class="sub">The editor’s desk · private</div></header>
+  <main>
 
   <section id="gateView" class="gate">
     <span class="label">For the editor only</span>
@@ -81,10 +82,10 @@ td.n{white-space:nowrap}
       <label><span class="label">Passphrase</span><input id="pass" type="password" autocomplete="current-password" required></label>
       <button class="btn dark" type="submit">Open</button>
     </form>
-    <p class="msg" id="gateMsg"></p>
+    <p class="msg" id="gateMsg" role="status" aria-live="polite"></p>
   </section>
 
-  <main id="deskView" class="hidden">
+  <div id="deskView" class="hidden">
     <div class="top"><button class="btn" id="refresh">Refresh</button>&nbsp;&nbsp;<button class="btn" id="lock">Lock</button></div>
     <div class="figs" id="figs"></div>
 
@@ -95,6 +96,7 @@ td.n{white-space:nowrap}
     <h2 style="margin-top:34px">Coming up</h2>
     <p class="secnote">Today and every day already scheduled. Empty days are filled from the queue at midnight.</p>
     <div id="upcoming"></div>
+  </div>
   </main>
 </div>
 
@@ -151,7 +153,7 @@ function render(){
         <button class="btn" data-act="approve">Approve to mailbox</button>
         <button class="btn" data-act="reject">Reject</button>
       </div>
-      <div class="result"></div>
+      <div class="result" role="status" aria-live="polite"></div>
     </article>`}).join(''):'<p class="empty">Nothing waiting. The mailbox is quiet.</p>';
   $('upcoming').innerHTML=o.upcoming.length?`<table class="stack"><thead><tr><th>Day</th><th>Word</th><th>Signed</th><th>Maker told</th></tr></thead><tbody>${
     o.upcoming.map(u=>`<tr><td class="n" data-l="Day">${esc(fmtDay(u.day))}${u.day===o.today?' · today':''}</td><td data-l="Word" style="letter-spacing:2px">${esc(u.answer)}</td><td data-l="Signed">${esc(u.alias)}</td>

@@ -49,7 +49,7 @@ h2{font-size:1.6rem;font-weight:400;margin:6px 0 4px;text-wrap:balance}
 ol.clues{list-style:none;padding:0;margin:0;counter-reset:c}
 .clue{display:grid;grid-template-columns:2.4em 1fr;gap:6px;padding:14px 0;border-bottom:1px solid var(--line);line-height:1.7;counter-increment:c}
 .clue::before{content:counter(c,upper-roman)".";color:var(--muted);font-size:.9rem;padding-top:2px}
-.clue.hidden{color:#bbb;font-style:italic}
+.clue.hidden{color:#6b6b6b;font-style:italic}
 .clue.new{animation:in .8s ease}
 .clue .miss{display:block;font-size:.82rem;color:var(--muted);font-style:italic;margin-top:2px}
 .clue .miss s{text-decoration-thickness:1px}
@@ -144,26 +144,54 @@ footer{max-width:700px;margin:0 auto;padding-top:20px;border-top:1px solid #e5e7
 .small{font-size:.78rem;color:var(--muted);font-style:italic;min-height:20px;margin-top:10px}
 @media(max-width:700px){.sheet{padding:40px 22px 50px}.sheet::before{display:none}.guess{flex-wrap:wrap}.guess .btn{flex:1}.card{padding:22px 20px}}
 @media(prefers-reduced-motion:reduce){.whisper,.clue.new,.answer{transition:none;animation:none}}
+a.unsaid{color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}a.unsaid:hover{color:var(--ink)}
+.skip{position:absolute;left:12px;top:-60px;z-index:50;background:var(--ink);color:#fff;padding:10px 16px;text-decoration:none;font-size:.9rem}
+.skip:focus{top:12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+nav{position:sticky;top:0;z-index:6;background:#fff;box-shadow:0 1px 0 #eee}
+nav a{min-height:44px;display:inline-flex;align-items:center}
+footer a{display:inline-block;padding:8px 4px}
+main:focus{outline:none}
+@media(max-width:700px){
+ body{padding:28px 14px 80px}
+ .from{margin-bottom:8px}
+ .subtitle{margin-bottom:12px}
+ .threshold{margin-bottom:26px;font-size:.92rem}
+ .howlink{margin:-18px auto 8px}
+ nav{margin:0 -14px 22px;padding:0 6px}
+ nav a{padding:12px 12px}
+ #whispers{display:none}
+ .pattern{letter-spacing:clamp(.12em,1.4vw,.5em);font-size:clamp(1rem,4.6vw,1.3rem);padding-left:0}
+ .guess{flex-direction:column;align-items:stretch;gap:14px}
+ .guess .btn{width:100%}
+ .bar .btn{flex:1 1 auto}
+ .clue{grid-template-columns:2em 1fr}
+ h2{font-size:1.4rem}
+}
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to the puzzle</a>
 <div id="whispers" aria-hidden="true"></div>
 
 <div class="wrap">
-  <div class="from">From the creator of Unsaid Letters</div>
+  <header class="mast">
+  <div class="from">From the creator of <a class="unsaid" href="https://letterunsaid.com">Unsaid Letters</a></div>
   <h1>FEWER LINES</h1>
   <div class="subtitle">One word, described by a stranger</div>
   <div class="threshold">The fewer lines you need, the closer you were. Every line gives a little more away.</div>
-  <button class="howlink" id="howBtn">How to play</button>
+  <button class="howlink" id="howBtn" type="button">How to play</button>
+  </header>
 
-  <nav>
+  <nav aria-label="Fewer Lines">
     <a href="#today" data-v="today">Today</a>
     <a href="#mailbox" data-v="mailbox">Mailbox</a>
     <a href="#make" data-v="make">Leave one</a>
   </nav>
 
+  <main id="main" tabindex="-1">
   <!-- PLAY -->
-  <section class="sheet" id="v-play">
+  <section class="sheet" id="v-play" aria-labelledby="pCat">
     <div id="draftBar"></div>
     <span class="label" id="pLabel"></span>
     <h2 id="pCat"></h2>
@@ -174,22 +202,23 @@ footer{max-width:700px;margin:0 auto;padding-top:20px;border-top:1px solid #e5e7
       <div style="flex:1"><label class="label" for="gIn">Your guess</label><input id="gIn" maxlength="30" placeholder="…"></div>
       <button class="btn" type="submit" id="gBtn">Guess</button>
     </form>
-    <div class="msg" id="msg"></div>
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
+    <div class="sr" id="sr" aria-live="polite"></div>
     <div class="bar"><button class="btn" id="nextBtn">Next clue</button></div>
     <div id="answerBox"></div>
-    <div class="nextword" id="nextWord"></div>
+    <div class="nextword" id="nextWord" aria-live="polite"></div>
     <div class="signature" id="pSig"></div>
   </section>
 
   <!-- MAILBOX -->
-  <section class="sheet" id="v-mailbox">
+  <section class="sheet" id="v-mailbox" aria-label="Mailbox">
     <div class="mb-head"><div class="mailbox"><div class="flag"></div></div><div><span class="label">Words left by others</span><h2 style="margin:4px 0 0">Mailbox</h2></div></div>
     <div class="sortrow" id="sortrow"><button data-s="new" class="on">Newest</button><button data-s="clever">Most clever</button><button data-s="hard">Hardest</button></div>
     <div id="cards"></div>
   </section>
 
   <!-- MAKE -->
-  <section class="sheet" id="v-make">
+  <section class="sheet" id="v-make" aria-label="Leave one">
     <span class="label">Leave one</span>
     <h2>Dear stranger,</h2>
     <p class="by" style="margin-bottom:0">Choose one word. Describe it in five lines, each a little less guarded than the last.</p>
@@ -219,7 +248,8 @@ footer{max-width:700px;margin:0 auto;padding-top:20px;border-top:1px solid #e5e7
     <div class="signature">— unsigned</div>
   </section>
 
-  <form class="join" id="footJoin" autocomplete="off"><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  </main>
+  <form class="join" id="footJoin" aria-label="Updates sign-up" autocomplete="off"><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     <span class="label">Stay in touch</span>
     <p class="head">Hear when something new arrives.</p>
     <div class="joinrow"><label><span class="label">Your email</span><input type="email" id="footEmail" maxlength="254" autocomplete="email" placeholder="you@example.com"></label><button class="btn" type="submit">Keep me posted</button></div>
@@ -228,11 +258,11 @@ footer{max-width:700px;margin:0 auto;padding-top:20px;border-top:1px solid #e5e7
   <footer>
     <a href="note.html">Note from the Creator</a> &nbsp;·&nbsp; <a href="privacy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="terms.html">Terms of Service</a> &nbsp;·&nbsp; <a href="cookies.html">Cookie Policy</a> &nbsp;·&nbsp; <a href="choices.html">Your Privacy Choices</a>
     <div style="margin-top:8px">Contact: <a href="mailto:fewerlinescontact@gmail.com">fewerlinescontact@gmail.com</a></div>
-    <div style="margin-top:12px">© 2026 Fewer Lines · from the creator of Unsaid Letters</div>
+    <div style="margin-top:12px">© 2026 Fewer Lines · from the creator of <a class="unsaid" href="https://letterunsaid.com">Unsaid Letters</a></div>
   </footer>
 </div>
 
-<div class="veil" id="rulesVeil" role="dialog" aria-labelledby="rulesTitle">
+<div class="veil" id="rulesVeil" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
   <div class="box rules">
     <p class="welcome" id="rulesTitle">Welcome to <strong>FEWER LINES</strong>.<br>
     <span style="font-size:.95rem;color:#444">A stranger has chosen one word and described it in five lines, each a little less guarded than the last.</span></p>
@@ -247,7 +277,7 @@ footer{max-width:700px;margin:0 auto;padding-top:20px;border-top:1px solid #e5e7
   </div>
 </div>
 
-<div class="veil" id="veil" role="dialog" aria-live="polite">
+<div class="veil" id="veil" role="dialog" aria-modal="true" aria-label="Your result" aria-live="polite">
   <div class="box">
     <p><span id="l1"></span><span class="caret" id="caret"></span></p>
     <p><span id="l2"></span></p>
@@ -332,11 +362,11 @@ function route(){
     else if(v==='play'&&!G)start(daily);
   }
   const navKey=sec==='play'?(!G||G.p.kind==='daily'?'today':G.p.kind==='draft'?'make':'mailbox'):v;
-  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===navKey));
+  document.querySelectorAll('nav a').forEach(a=>{const on=a.dataset.v===navKey;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(sec==='mailbox')renderCards();
   if(sec==='make')renderGate();
 }
-window.addEventListener('hashchange',route);
+window.addEventListener('hashchange',()=>{route();const m=$('main');if(m&&!document.querySelector('.veil.on')){m.focus({preventScroll:true});const nav=document.querySelector('nav');if(nav&&nav.getBoundingClientRect().top<=0)window.scrollTo({top:m.offsetTop-nav.offsetHeight-8})}});
 
 /* ---------- play ---------- */
 function start(p){
@@ -372,7 +402,7 @@ function render(fresh){
   $('nextBtn').textContent=G.shown>=5?'No more clues':'Next clue';
   $('gBtn').textContent=G.busy?'…':'Guess';
 }
-function reveal(){if(G.shown<5){G.shown++;G.justRevealed=true}}
+function reveal(){if(G.shown<5){G.shown++;G.justRevealed=true;$('sr').textContent=`Line ${ROMAN[G.shown-1]}: ${G.p.clues[G.shown-1]}`}}
 $('nextBtn').onclick=()=>{if(G.over||G.busy||G.shown>=5)return;G.log[G.shown-1].push({t:'skip'});reveal();$('msg').textContent='';render()};
 
 async function judge(raw){
@@ -403,11 +433,15 @@ function typeText(el,text,speed,done){let i=0;el.textContent='';if(!text){done&&
 function openVeil(lines,afterFn){
   const v=$('veil');['l1','l2','l3'].forEach(id=>$(id).textContent='');
   $('caret').style.display='';$('after').style.opacity='0';$('after').innerHTML='';
+  lastFocus=document.activeElement;
   v.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.add('show')));
+  v.setAttribute('tabindex','-1');setTimeout(()=>v.focus(),50);
   setTimeout(()=>typeText($('l1'),lines[0],30,()=>{$('caret').style.display='none';
-    setTimeout(()=>typeText($('l2'),lines[1],30,()=>setTimeout(()=>typeText($('l3'),lines[2],24,()=>{afterFn();$('after').style.opacity='1'}),300)),350)}),500);
+    setTimeout(()=>typeText($('l2'),lines[1],30,()=>setTimeout(()=>typeText($('l3'),lines[2],24,()=>{afterFn();$('after').style.opacity='1';const fb=$('after').querySelector('button,a,input');if(fb&&v.contains(document.activeElement))fb.focus()}),300)),350)}),500);
 }
-function closeVeil(){const v=$('veil');v.classList.remove('show');setTimeout(()=>v.classList.remove('on'),600)}
+let lastFocus=null;
+function closeVeil(){const v=$('veil');v.classList.remove('show');setTimeout(()=>v.classList.remove('on'),600);if(lastFocus&&lastFocus.focus&&document.contains(lastFocus))lastFocus.focus();else{const m=$('main');m&&m.focus()}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('veil').classList.contains('on'))closeVeil()});
 
 function showResult(){
   $('answerBox').innerHTML=G.answer?`<div class="answer"><span>The word was</span><b>${esc(G.answer)}</b></div>`:'';
@@ -534,7 +568,7 @@ function renderGate(){
   check();
 }
 const PH=['The most guarded line. Only a few should get it here.','A little warmer.','Now they should start to suspect.','Almost a giveaway.','The plain truth. Anyone should get it now.'];
-$('clueFields').innerHTML=PH.map((ph,i)=>`<div class="field"><label class="label" for="k${i}">Clue ${ROMAN[i]}</label><textarea id="k${i}" maxlength="120" rows="1" placeholder="${ph}"></textarea></div>`).join('')+
+$('clueFields').innerHTML=PH.map((ph,i)=>`<div class="field"><label class="label" for="k${i}">Clue ${ROMAN[i]}</label><textarea id="k${i}" maxlength="120" rows="2" placeholder="${ph}"></textarea></div>`).join('')+
   '<p class="hint">Write as if the word were speaking, or about it. Never use the word itself.</p><p class="hint" id="sendErr" style="color:var(--ink)"></p>';
 function readForm(){
   return {answer:$('mAns').value.trim().toUpperCase().replace(/\s+/g,' '),
