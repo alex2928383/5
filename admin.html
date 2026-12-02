@@ -94,7 +94,7 @@ td.n{white-space:nowrap}
     <div class="figs" id="figs"></div>
 
     <h2>Waiting to be read</h2>
-    <p class="secnote">Pick a puzzle for a day and its maker is told automatically if they left an email. Approve sends it straight to the mailbox. Reject removes it quietly.</p>
+    <p class="secnote">Pick a puzzle for a day and its maker is told automatically if they left an email. Approve adds it to the queue, and it becomes a daily word in turn. Reject removes it quietly.</p>
     <div id="pending"></div>
 
     <h2 style="margin-top:34px">Coming up</h2>
@@ -155,11 +155,11 @@ function render(){
         <label><span class="label">Publish on</span><input type="date" class="day" value="${esc(day)}" min="${esc(addDays(o.today,1))}"></label>
         <button class="btn dark" data-act="pick">Pick for this day</button>
         <span class="spacer"></span>
-        <button class="btn" data-act="approve">Approve to mailbox</button>
+        <button class="btn" data-act="approve">Approve to queue</button>
         <button class="btn" data-act="reject">Reject</button>
       </div>
       <div class="result" role="status" aria-live="polite"></div>
-    </article>`}).join(''):'<p class="empty">Nothing waiting. The mailbox is quiet.</p>';
+    </article>`}).join(''):'<p class="empty">Nothing waiting. All quiet.</p>';
   $('upcoming').innerHTML=o.upcoming.length?`<table class="stack"><thead><tr><th>Day</th><th>Word</th><th>Signed</th><th>Maker told</th></tr></thead><tbody>${
     o.upcoming.map(u=>`<tr><td class="n" data-l="Day">${esc(fmtDay(u.day))}${u.day===o.today?' · today':''}</td><td data-l="Word" style="letter-spacing:2px">${esc(u.answer)}</td><td data-l="Signed">${esc(u.alias)}</td>
       <td data-l="Maker told">${u.source==='editor'?'<span class="meta">your word</span>':u.notified_at?'Emailed '+esc(fmtWhen(u.notified_at)):u.has_email?`<span class="meta">not yet</span> <button class="btn" style="min-height:36px;padding:4px 12px;margin-left:6px" data-prep="${esc(u.puzzle_id||'')}">Prepare email</button>`:'<span class="meta">no email left</span>'}</td></tr>`).join('')}</tbody></table>`
@@ -260,7 +260,7 @@ $('pending').addEventListener('click',async e=>{
     }else{
       const r=await rpc('admin_set_status',{p_key:pass,p_id:id,p_status:act==='approve'?'approved':'rejected'});
       if(r&&r.error)throw new Error(r.error);
-      res.innerHTML=`<p>${act==='approve'?'Approved. It is in the mailbox now.':'Rejected. It won’t appear anywhere.'}</p>`;
+      res.innerHTML=`<p>${act==='approve'?'Approved. It is in the queue and will become a daily word in turn.':'Rejected. It won’t appear anywhere.'}</p>`;
       card.querySelector('.actions').remove();
       setTimeout(()=>load().catch(()=>{}),1500);
     }

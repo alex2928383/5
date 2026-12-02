@@ -18,7 +18,7 @@ It's a single static page with no build step.
 - The page talks to a Supabase database (`supabase.sql` has the full setup and later updates).
 - A new word appears every midnight, Central Time. If no word is scheduled for a date, the next approved word in the queue is used.
 - Every finished game and reaction is recorded, so the stats players see are real.
-- Puzzles people leave arrive as *pending*; approve them in Supabase (see the cheat sheet at the bottom of the first part of `supabase.sql`).
+- Approved puzzles join the queue and become daily words in turn. Puzzles people leave arrive as *pending*; approve them in Supabase (see the cheat sheet at the bottom of the first part of `supabase.sql`).
 - The editor’s desk at `/admin.html` (passphrase-protected, not linked or indexed) lists pending puzzles: pick one for a date, approve to the mailbox, or reject.
 - Makers can leave an optional email to hear if their puzzle is picked; anyone can join the updates list. Emails live in private tables the site can't read. Picking a puzzle on the desk shows the maker’s “you were picked” email, ready to send by hand; “Mark as sent” records it. (Automatic sending through Resend is built in and switches on if a RESEND_API_KEY secret is ever added.)
 - Makers must confirm the five lines are their own words; puzzles that seem AI-written aren't approved.
@@ -27,7 +27,6 @@ It's a single static page with no build step.
 ## Pages
 
 - `#today` – today's word
-- `#mailbox` – words left by others
 - `#make` – leave one (unlocks after solving one)
 - `note.html` – note from the creator
 - `cookies.html` – cookie policy (no cookies; local storage only)

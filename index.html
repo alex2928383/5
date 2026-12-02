@@ -185,7 +185,6 @@ main:focus{outline:none}
 
   <nav aria-label="Fewer Lines">
     <a href="#today" data-v="today">Today</a>
-    <a href="#mailbox" data-v="mailbox">Mailbox</a>
     <a href="#make" data-v="make">Leave one</a>
   </nav>
 
@@ -210,12 +209,6 @@ main:focus{outline:none}
     <div class="signature" id="pSig"></div>
   </section>
 
-  <!-- MAILBOX -->
-  <section class="sheet" id="v-mailbox" aria-label="Mailbox">
-    <div class="mb-head"><div class="mailbox"><div class="flag"></div></div><div><span class="label">Words left by others</span><h2 style="margin:4px 0 0">Mailbox</h2></div></div>
-    <div class="sortrow" id="sortrow"><button data-s="new" class="on">Newest</button><button data-s="clever">Most clever</button><button data-s="hard">Hardest</button></div>
-    <div id="cards"></div>
-  </section>
 
   <!-- MAKE -->
   <section class="sheet" id="v-make" aria-label="Leave one">
@@ -324,22 +317,21 @@ const fromServer=(o,kind)=>({id:o.id,kind,cat:o.category,alias:o.alias,clues:o.c
   dist:(o.dist||[0,0,0,0,0,0]).map(Number),reactions:o.reactions||{clever:0,fair:0,hard:0},
   created:o.day||o.created_at,number:o.number});
 
-let daily=null,mailbox=[],G=null,sortBy='new',nextAt=0,loadError=false;
+let daily=null,G=null,nextAt=0,loadError=false;
 
 /* ---------- loading ---------- */
 async function loadAll(){
   try{
-    const [t,m]=await Promise.all([rpc('get_today'),rpc('get_mailbox')]);
+    const t=await rpc('get_today');
     loadError=false;
     daily=t?fromServer(t,'daily'):null;
     if(t)nextAt=Date.now()+Math.max(60,t.seconds_to_next)*1000;
-    mailbox=(m||[]).map(o=>fromServer(o,'mailbox'));
-    const live=new Set([daily&&daily.id,...mailbox.map(p=>p.id)]);
+    const live=new Set([daily&&daily.id]);
     const before=mine.length;mine=mine.filter(p=>!live.has(p.id));if(mine.length!==before)store('fewerlines_mine',mine);
   }catch(e){loadError=true}
 }
 function showLoadError(){
-  $('pLabel').textContent='';$('pCat').textContent='The mailbox could not be reached.';
+  $('pLabel').textContent='';$('pCat').textContent='Today’s word could not be reached.';
   $('pBy').innerHTML='Check your connection and try again.<br><button class="btn retry" id="retry">Try again</button>';
   $('pattern').innerHTML='';$('clues').innerHTML='';$('nextWord').textContent='';
   $('guessForm').style.display='none';$('nextBtn').parentNode.style.display='none';
@@ -349,7 +341,7 @@ function showLoadError(){
 /* ---------- routing ---------- */
 function route(){
   let v=location.hash.slice(1)||'today';
-  if(!['today','play','mailbox','make'].includes(v))v='today';
+  if(!['today','play','make'].includes(v))v='today';
   const sec=v==='today'||v==='play'?'play':v;
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='v-'+sec));
   if(sec==='play'){
@@ -361,9 +353,8 @@ function route(){
     else if(v==='today'&&(!G||G.p.id!==daily.id))start(daily);
     else if(v==='play'&&!G)start(daily);
   }
-  const navKey=sec==='play'?(!G||G.p.kind==='daily'?'today':G.p.kind==='draft'?'make':'mailbox'):v;
+  const navKey=sec==='play'?(G&&G.p.kind==='draft'?'make':'today'):v;
   document.querySelectorAll('nav a').forEach(a=>{const on=a.dataset.v===navKey;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  if(sec==='mailbox')renderCards();
   if(sec==='make')renderGate();
 }
 window.addEventListener('hashchange',()=>{route();const m=$('main');if(m&&!document.querySelector('.veil.on')){m.focus({preventScroll:true});const nav=document.querySelector('nav');if(nav&&nav.getBoundingClientRect().top<=0)window.scrollTo({top:m.offsetTop-nav.offsetHeight-8})}});
@@ -375,10 +366,10 @@ function start(p){
   G={p,shown:done?done.shown:1,log:done?done.log:[[],[],[],[],[]],over:!!done,won:done?done.won:false,
      answer:p.kind==='draft'?p.answer:(done?done.answer:null),busy:false};
   const when=p.kind==='daily'?new Date(p.created+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric'}):'';
-  $('pLabel').textContent=p.kind==='daily'?`Today’s word · No. ${p.number} · ${when}`:p.kind==='draft'?'Your draft':'From the mailbox';
+  $('pLabel').textContent=p.kind==='daily'?`Today’s word · No. ${p.number} · ${when}`:p.kind==='draft'?'Your draft':'A word from a stranger';
   $('pCat').textContent='It is '+p.cat+'.';
   $('pBy').textContent='described by '+p.alias;
-  $('draftBar').innerHTML=p.kind==='draft'?`<div class="draft"><span>${p.pending?'Only you can see this until it is approved.':'Only you can see this draft.'}</span><a href="${p.pending?'#mailbox':'#make'}">${p.pending?'Back to the mailbox':'Back to writing'}</a></div>`:'';
+  $('draftBar').innerHTML=p.kind==='draft'?`<div class="draft"><span>${p.pending?'Only you can see this until it is approved.':'Only you can see this draft.'}</span><a href="#make">Back to writing</a></div>`:'';
   $('msg').textContent='';$('gIn').value='';
   if(done)showResult();else{$('answerBox').innerHTML='';$('pSig').textContent='— '+p.alias}
   render(true);tickNext();
@@ -478,7 +469,7 @@ async function end(){
         <div class="joinrow"><label><span class="label">Your email</span><input type="email" id="endEmail" maxlength="254" autocomplete="email" placeholder="you@example.com"></label><button class="btn" type="submit">Keep me posted</button></div>
         <p class="fine" id="endMsg">Never shared. Leave any time.</p></form>`)+
       `<div class="bar" style="margin-top:4px"><button class="btn" id="copy">Copy</button>
-       <a class="btn" href="${p.pending?'#mailbox':'#make'}" id="onward">${p.pending?'Back to the mailbox':draft?'Back to writing':'Leave one'}</a>
+       <a class="btn" href="#make" id="onward">${draft?'Back to writing':'Leave one'}</a>
        <button class="btn" id="closeV">Close</button></div><div class="small" id="copied"></div>`;
     $('share').textContent=shareText();
     a.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{
@@ -526,45 +517,12 @@ async function checkMidnight(){
 setInterval(()=>{tickNext();checkMidnight()},20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tickNext();checkMidnight()}});
 
-/* ---------- mailbox ---------- */
-const avg=p=>{const t=sum(p.dist);return t?p.dist.reduce((s,n,i)=>s+n*(i+1),0)/t:0};
-function agoLabel(when){
-  const d=new Date(when);if(isNaN(d))return '';
-  const days=Math.round((Date.now()-d.getTime())/864e5);
-  return days<=0?'Today':days===1?'Yesterday':days+' days ago';
-}
-function renderCards(){
-  const list=mailbox.slice();
-  const key={new:p=>-new Date(p.created).getTime(),clever:p=>-(+p.reactions.clever||0),hard:p=>-avg(p)}[sortBy];
-  list.sort((a,b)=>key(a)-key(b));
-  const pend=mine.map(p=>`<div class="card pending"><div><span class="label">Awaiting approval</span><h3>It is ${esc(p.cat)}.</h3>
-      <div class="meta">described by ${esc(p.alias)} · only you can see this until it is approved</div></div>
-      <div class="bar" style="margin:0"><button class="btn" data-mine="${esc(p.id)}">Read yours</button></div></div>`).join('');
-  const cards=list.map(p=>{
-    const t=sum(p.dist),missed=t?Math.round(p.dist[5]/t*100):0,done=!!results[p.id];
-    const stats=t?`${t} read · usually found on clue ${ROMAN[Math.min(4,Math.max(0,Math.round(avg(p))-1))]} · ${missed}% never did`:'no one has read it yet';
-    const cl=+p.reactions.clever||0;
-    return `<div class="card${done?' done':''}"><div><span class="label">${agoLabel(p.created)}${done?' · read':''}</span><h3>It is ${esc(p.cat)}.</h3>
-      <div class="meta">described by ${esc(p.alias)} · ${stats}${cl?` · ${cl} found it clever`:''}</div></div>
-      <button class="btn" data-play="${esc(p.id)}">${done?'See yours':'Open'}</button></div>`;
-  }).join('');
-  $('cards').innerHTML=loadError?'<p class="by">The mailbox could not be reached. Check your connection and refresh.</p>'
-    :(pend+cards)||'<p class="by">The mailbox is still empty. Yesterday’s word will wait here after midnight, and so will the words strangers leave.</p>';
-}
-$('cards').addEventListener('click',e=>{
-  const pl=e.target.closest('[data-play]'),mn=e.target.closest('[data-mine]');
-  if(pl){const p=mailbox.find(x=>x.id===pl.dataset.play);if(p){start(p);location.hash='play';route()}}
-  if(mn){const p=mine.find(x=>x.id===mn.dataset.mine);if(p){start({...p,kind:'draft',pending:true});location.hash='play';route()}}
-});
-$('sortrow').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sortBy=b.dataset.s;
-  $('sortrow').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderCards()});
-
 /* ---------- leave one ---------- */
 function renderGate(){
   const can=Object.keys(results).length>0;
   $('makeForm').style.display=can?'':'none';
-  $('gate').innerHTML=can?'':`<div class="gate">Read one before you leave one.<br><span style="font-size:.88rem;color:var(--muted)">Finish today’s word or any word in the mailbox, and this page will open.</span>
-    <div class="bar"><a class="btn" href="#today">Today’s word</a><a class="btn" href="#mailbox">The mailbox</a></div></div>`;
+  $('gate').innerHTML=can?'':`<div class="gate">Read one before you leave one.<br><span style="font-size:.88rem;color:var(--muted)">Finish today’s word, and this page will open.</span>
+    <div class="bar"><a class="btn" href="#today">Today’s word</a></div></div>`;
   check();
 }
 const PH=['The most guarded line. Only a few should get it here.','A little warmer.','Now they should start to suspect.','Almost a giveaway.','The plain truth. Anyone should get it now.'];
@@ -602,7 +560,7 @@ $('try').onclick=()=>{const f=check();if(!f)return;
   start({...f,id:'draft',kind:'draft',pattern:f.answer.replace(/[^ ]/g,'_'),letters:norm(f.answer).length,dist:[0,0,0,0,0,0],reactions:{}});location.hash='play';route()};
 $('makeForm').addEventListener('submit',async e=>{
   e.preventDefault();const f=check();if(!f)return;
-  if($('makeForm').querySelector('.hp').value){$('makeForm').reset();check();openVeil(['This word is no longer yours.','It has been sealed and left in the mailbox.','Once it is approved, a stranger will read your five lines.'],()=>{});return}
+  if($('makeForm').querySelector('.hp').value){$('makeForm').reset();check();openVeil(['This word is no longer yours.','It has been sealed and sent.','Once it is approved, a stranger will read your five lines.'],()=>{});return}
   $('send').disabled=true;$('send').textContent='Sealing…';
   try{
     const id=await rpc('submit_puzzle',{p_answer:f.answer,p_alts:f.alts,p_category:f.cat,p_clues:f.clues,p_alias:f.alias,
@@ -612,8 +570,8 @@ $('makeForm').addEventListener('submit',async e=>{
     mine.unshift({...kept,id,server:true,created:new Date().toISOString(),pattern:f.answer.replace(/[^ ]/g,'_'),letters:norm(f.answer).length,dist:[0,0,0,0,0,0],reactions:{}});
     store('fewerlines_mine',mine);
     $('makeForm').reset();check();
-    openVeil(['This word is no longer yours.','It has been sealed and left in the mailbox.',f.email?'If it is picked, you will be the first to know.':'Once it is approved, a stranger will read your five lines.'],()=>{
-      $('after').innerHTML='<div class="bar"><a class="btn" href="#mailbox" id="toMb">See the mailbox</a></div>';$('toMb').onclick=closeVeil;
+    openVeil(['This word is no longer yours.','It has been sealed and sent.',f.email?'If it is picked, you will be the first to know.':'Once it is approved, a stranger will read your five lines.'],()=>{
+      $('after').innerHTML='<div class="bar"><a class="btn" href="#today" id="toMb">Back to today’s word</a></div>';$('toMb').onclick=closeVeil;
     });
   }catch(err){$('sendErr').textContent=err.message||'It didn’t send. Try again.'}
   finally{$('send').textContent='Seal & send';check()}
