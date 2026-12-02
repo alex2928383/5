@@ -19,7 +19,8 @@ It's a single static page with no build step.
 - A new word appears every midnight, Central Time. If no word is scheduled for a date, the next approved word in the queue is used.
 - Every finished game and reaction is recorded, so the stats players see are real.
 - Puzzles people leave arrive as *pending*; approve them in Supabase (see the cheat sheet at the bottom of the first part of `supabase.sql`).
-- Makers can leave an optional email to hear if their puzzle is picked; anyone can join the updates list. Emails live in private tables the site can't read. Sending the emails is done by hand for now (see the cheat sheet in `supabase.sql`).
+- The editor’s desk at `/admin.html` (passphrase-protected, not linked or indexed) lists pending puzzles: pick one for a date, approve to the mailbox, or reject.
+- Makers can leave an optional email to hear if their puzzle is picked; anyone can join the updates list. Emails live in private tables the site can't read. Picking a puzzle on the desk emails its maker automatically once Resend is connected; until then the desk shows a ready-to-send draft.
 - Makers must confirm the five lines are their own words; puzzles that seem AI-written aren't approved.
 - This browser only remembers which words you've finished, your reactions, and puzzles you've sent that are still awaiting approval.
 

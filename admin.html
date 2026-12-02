@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Editor’s desk — Fewer Lines</title>
+<style>
+/*
+VOICE: the editor's private desk; same quiet paper as the public site
+IDEA: a stack of sealed letters waiting to be read and answered
+PICTURE: each pending puzzle as its own letter sheet with its answer showing
+COLOUR and TYPE: white paper, black ink, greys; Times New Roman throughout
+LAYOUT: masthead, figures row, pending letters, then the upcoming calendar
+*/
+:root{color-scheme:light;--ink:#0a0a0a;--muted:#666;--line:#d1d5db}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding:48px 18px 90px;background:#fff;color:var(--ink);font:17px/1.6 "Times New Roman",Times,serif;overflow-x:clip}
+.wrap{max-width:820px;margin:0 auto}
+h1{text-align:center;font-size:clamp(2rem,7vw,2.8rem);font-weight:400;letter-spacing:6px;margin:0 0 6px;padding-left:6px}
+.sub{text-align:center;font-size:.75rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:40px}
+.label{display:block;font-size:.7rem;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+input{border:none;border-bottom:1px solid var(--ink);padding:10px 4px;font:inherit;font-size:16px;background:transparent;outline:none;color:var(--ink)}
+input:focus-visible,button:focus-visible,a:focus-visible,textarea:focus-visible{outline:1px dashed var(--ink);outline-offset:3px}
+.btn{padding:10px 22px;min-height:44px;border:1px solid var(--ink);background:#fff;color:var(--ink);font:inherit;letter-spacing:2px;text-transform:uppercase;font-size:.7rem;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn:hover:not(:disabled){background:#000;color:#fff}
+.btn.dark{background:var(--ink);color:#fff}.btn.dark:hover:not(:disabled){background:#333}
+.btn:disabled{opacity:.4;cursor:default}
+.gate{max-width:440px;margin:0 auto;border:1px solid var(--ink);box-shadow:0 0 0 1px #000,0 20px 40px rgba(0,0,0,.12);padding:40px 40px 36px;text-align:center}
+.gate form{display:flex;gap:12px;align-items:flex-end;margin-top:20px}
+.gate label{flex:1;text-align:left}
+.gate input{width:100%}
+.msg{font-style:italic;color:var(--muted);font-size:.92rem;min-height:1.5em;margin-top:12px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--ink);border-bottom:1px solid var(--line);margin-bottom:44px}
+.figs div{padding:16px 10px;text-align:center}
+.figs b{display:block;font-weight:400;font-size:1.7rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.figs span{font-size:.68rem;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+h2{font-size:1.5rem;font-weight:400;margin:0 0 4px}
+.secnote{font-style:italic;color:var(--muted);font-size:.95rem;margin:0 0 20px}
+.letter{border:1px solid var(--ink);box-shadow:0 12px 30px rgba(0,0,0,.08);padding:30px 34px 28px;margin-bottom:28px}
+.lhead{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.word{font-size:1.9rem;letter-spacing:4px;line-height:1.1}
+.meta{font-size:.9rem;color:var(--muted);font-style:italic}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tag{font-size:.68rem;letter-spacing:1px;text-transform:uppercase;border:1px solid var(--line);padding:3px 8px;color:#444}
+.tag.on{border-color:var(--ink);color:var(--ink)}
+ol.clues{list-style:none;padding:0;margin:0 0 18px;counter-reset:c}
+ol.clues li{display:grid;grid-template-columns:2.4em 1fr;padding:7px 0;border-bottom:1px solid #eee;counter-increment:c;line-height:1.55}
+ol.clues li::before{content:counter(c,upper-roman)".";color:var(--muted);font-size:.9rem}
+.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.actions label{flex:0 1 180px}
+.actions input{width:100%}
+.spacer{flex:1 1 10px}
+.result{margin-top:16px;border:1px dashed var(--ink);padding:16px 18px;display:none}
+.result.on{display:block}
+.result p{margin:0 0 8px}
+.result textarea{width:100%;min-height:220px;font:inherit;font-size:15px;line-height:1.5;border:1px solid var(--line);padding:10px;resize:vertical}
+.result .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th{font-weight:400;font-size:.68rem;letter-spacing:1px;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 6px;border-bottom:1px solid var(--ink)}
+td{padding:10px 6px;border-bottom:1px solid #eee;vertical-align:top}
+td.n{white-space:nowrap}
+.empty{font-style:italic;color:var(--muted);padding:10px 0 30px}
+.top{display:flex;justify-content:flex-end;margin-bottom:10px}
+.hidden{display:none}
+@media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.letter{padding:24px 20px}.gate{padding:30px 22px}.gate form{flex-wrap:wrap}
+  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid #eee}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--muted);font-size:.68rem;letter-spacing:1px;text-transform:uppercase;padding-top:2px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>FEWER LINES</h1>
+  <div class="sub">The editor’s desk · private</div>
+
+  <section id="gateView" class="gate">
+    <span class="label">For the editor only</span>
+    <h2 style="margin-top:6px">Open the desk</h2>
+    <form id="gateForm" autocomplete="off">
+      <label><span class="label">Passphrase</span><input id="pass" type="password" autocomplete="current-password" required></label>
+      <button class="btn dark" type="submit">Open</button>
+    </form>
+    <p class="msg" id="gateMsg"></p>
+  </section>
+
+  <main id="deskView" class="hidden">
+    <div class="top"><button class="btn" id="refresh">Refresh</button>&nbsp;&nbsp;<button class="btn" id="lock">Lock</button></div>
+    <div class="figs" id="figs"></div>
+
+    <h2>Waiting to be read</h2>
+    <p class="secnote">Pick a puzzle for a day and its maker is told automatically if they left an email. Approve sends it straight to the mailbox. Reject removes it quietly.</p>
+    <div id="pending"></div>
+
+    <h2 style="margin-top:34px">Coming up</h2>
+    <p class="secnote">Today and every day already scheduled. Empty days are filled from the queue at midnight.</p>
+    <div id="upcoming"></div>
+  </main>
+</div>
+
+<script>
+{
+const API='https://njnbprptgvfegakbyjws.supabase.co';
+const KEY='sb_publishable__DTPY7ru9FYhPZX2ttnzvw_5fLGFR63';
+const H={apikey:KEY,'Content-Type':'application/json'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROMAN=['I','II','III','IV','V'];
+let pass='';try{pass=sessionStorage.getItem('fl_desk')||''}catch(_){}
+let data=null,nextDay='';
+
+async function rpc(name,body){
+  const r=await fetch(`${API}/rest/v1/rpc/${name}`,{method:'POST',headers:H,body:JSON.stringify(body)});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(_){}
+  if(!r.ok)throw new Error((j&&j.message)||'Something went wrong.');
+  return j;
+}
+async function pick(id,day){
+  const r=await fetch(`${API}/functions/v1/pick-puzzle`,{method:'POST',headers:H,body:JSON.stringify({key:pass,id,day})});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(_){}
+  if(!r.ok||!j||j.error)throw new Error((j&&j.error)||'Could not pick that puzzle.');
+  return j;
+}
+const fmtDay=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const fmtWhen=d=>new Date(d).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+
+async function load(){
+  const o=await rpc('admin_overview',{p_key:pass});
+  if(!o||o.error)throw new Error(o&&o.error||'Could not open the desk.');
+  data=o;nextDay=o.next_free_day;render();
+}
+function render(){
+  const o=data;
+  $('figs').innerHTML=[[o.pending.length,'Waiting'],[o.queue_left,'Words in the queue'],[o.plays_today,'Games today'],[o.subscribers,'On the updates list']]
+    .map(([n,t])=>`<div><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join('');
+  const taken=new Set(o.upcoming.map(u=>u.day));
+  let suggest=nextDay;
+  $('pending').innerHTML=o.pending.length?o.pending.map(p=>{
+    const day=suggest;suggest=(()=>{let d=addDays(suggest,1);while(taken.has(d))d=addDays(d,1);return d})();
+    return `<article class="letter" data-id="${esc(p.id)}">
+      <div class="lhead"><div><span class="label">It is ${esc(p.category)}</span><div class="word">${esc(p.answer)}</div>
+        ${p.alts&&p.alts.length?`<div class="meta">also accepts ${p.alts.map(esc).join(', ')}</div>`:''}</div>
+        <div style="text-align:right"><div class="meta">signed ${esc(p.alias)}<br>received ${esc(fmtWhen(p.created_at))}</div>
+        <div class="tags" style="justify-content:flex-end"><span class="tag${p.own_words?' on':''}">${p.own_words?'Own words confirmed':'Sent before the own-words box'}</span><span class="tag${p.has_email?' on':''}">${p.has_email?'Left an email':'No email'}</span></div></div></div>
+      <ol class="clues">${p.clues.map(c=>`<li><span>${esc(c)}</span></li>`).join('')}</ol>
+      <div class="actions">
+        <label><span class="label">Publish on</span><input type="date" class="day" value="${esc(day)}" min="${esc(addDays(o.today,1))}"></label>
+        <button class="btn dark" data-act="pick">Pick for this day</button>
+        <span class="spacer"></span>
+        <button class="btn" data-act="approve">Approve to mailbox</button>
+        <button class="btn" data-act="reject">Reject</button>
+      </div>
+      <div class="result"></div>
+    </article>`}).join(''):'<p class="empty">Nothing waiting. The mailbox is quiet.</p>';
+  $('upcoming').innerHTML=o.upcoming.length?`<table class="stack"><thead><tr><th>Day</th><th>Word</th><th>Signed</th><th>Maker told</th></tr></thead><tbody>${
+    o.upcoming.map(u=>`<tr><td class="n" data-l="Day">${esc(fmtDay(u.day))}${u.day===o.today?' · today':''}</td><td data-l="Word" style="letter-spacing:2px">${esc(u.answer)}</td><td data-l="Signed">${esc(u.alias)}</td>
+      <td data-l="Maker told">${u.source==='editor'?'<span class="meta">your word</span>':u.notified_at?'Emailed '+esc(fmtWhen(u.notified_at)):u.has_email?'<span class="meta">not yet</span>':'<span class="meta">no email left</span>'}</td></tr>`).join('')}</tbody></table>`
+    :'<p class="empty">Nothing scheduled yet.</p>';
+}
+
+$('pending').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;
+  const card=b.closest('.letter'),id=card.dataset.id,res=card.querySelector('.result'),act=b.dataset.act;
+  if(act==='reject'&&b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Click again to reject';setTimeout(()=>{b.dataset.armed='';b.textContent='Reject'},4000);return}
+  card.querySelectorAll('button').forEach(x=>x.disabled=true);
+  res.className='result on';res.innerHTML='<p class="meta">One moment…</p>';
+  try{
+    if(act==='pick'){
+      const day=card.querySelector('.day').value;
+      if(!day)throw new Error('Choose a day first.');
+      const r=await pick(id,day);
+      let html=`<p><b style="font-weight:400">Picked for ${esc(fmtDay(r.day))}</b> · Today’s word No. ${esc(r.number)}</p><p class="meta">${esc(r.note)}</p>`;
+      if(r.draft){
+        html+=`<p class="meta">Send it yourself to <b style="font-weight:400;font-style:normal">${esc(r.email)}</b>:</p>
+          <p><span class="label">Subject</span>${esc(r.draft.subject)}</p>
+          <textarea readonly>${esc(r.draft.text)}</textarea>
+          <div class="row"><button class="btn" data-copy>Copy email text</button>
+          <a class="btn" href="mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent(r.draft.subject)}&body=${encodeURIComponent(r.draft.text)}">Open in my email app</a></div>`;
+      }
+      res.innerHTML=html;
+      const cp=res.querySelector('[data-copy]');
+      if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(res.querySelector('textarea').value);cp.textContent='Copied'}catch(_){res.querySelector('textarea').select()}};
+      card.querySelector('.actions').remove();
+      setTimeout(()=>load().catch(()=>{}),r.draft?60000:2500);
+    }else{
+      const r=await rpc('admin_set_status',{p_key:pass,p_id:id,p_status:act==='approve'?'approved':'rejected'});
+      if(r&&r.error)throw new Error(r.error);
+      res.innerHTML=`<p>${act==='approve'?'Approved. It is in the mailbox now.':'Rejected. It won’t appear anywhere.'}</p>`;
+      card.querySelector('.actions').remove();
+      setTimeout(()=>load().catch(()=>{}),1500);
+    }
+  }catch(err){
+    res.innerHTML=`<p>${esc(err.message)}</p>`;
+    card.querySelectorAll('button').forEach(x=>x.disabled=false);
+  }
+});
+
+function show(desk){$('gateView').classList.toggle('hidden',desk);$('deskView').classList.toggle('hidden',!desk)}
+async function open(){
+  $('gateMsg').textContent='Opening…';
+  try{await load();try{sessionStorage.setItem('fl_desk',pass)}catch(_){}show(true);$('gateMsg').textContent=''}
+  catch(err){pass='';try{sessionStorage.removeItem('fl_desk')}catch(_){}show(false);$('gateMsg').textContent=err.message}
+}
+$('gateForm').addEventListener('submit',e=>{e.preventDefault();pass=$('pass').value;$('pass').value='';open()});
+$('refresh').onclick=()=>load().catch(err=>alertish(err));
+$('lock').onclick=()=>{pass='';data=null;try{sessionStorage.removeItem('fl_desk')}catch(_){}show(false);$('gateMsg').textContent='Locked.'};
+function alertish(err){$('figs').insertAdjacentHTML('beforebegin',`<p class="msg">${esc(err.message)}</p>`)}
+if(pass)open();
+}
+</script>
+</body>
+</html>

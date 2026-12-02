@@ -489,3 +489,20 @@ grant  execute on function public.get_mailbox()   to anon, authenticated;
 -- Delete someone's email entirely when they write to fewerlinescontact@gmail.com:
 --   delete from subscribers where email = 'their@email.com';
 --   delete from submitter_contacts where email = 'their@email.com';
+
+
+-- =====================================================================
+--  UPDATE 4 (applied Dec 1, 2026): spam protection + the editor's desk
+-- =====================================================================
+-- Spam protection (per visitor, keyed by a one-way scrambled network address kept 24 hours):
+--   puzzle submissions 5/hour · sign-ups and opt-outs 8/hour · guesses 300/hour
+--   finished games 60/hour · reactions 60/hour · at most 400 puzzles pending overall
+-- The editor's desk (fewerlines.com/admin.html) uses passphrase-protected functions:
+--   admin_overview, admin_set_status, admin_pick, admin_mark_notified
+--   10 wrong passphrases in an hour locks that visitor out for the hour.
+-- Edge function "pick-puzzle" approves + schedules a puzzle and emails its maker through
+-- Resend when the RESEND_API_KEY secret is set (optional MAIL_FROM, e.g. "Fewer Lines <hello@fewerlines.com>").
+-- Without it, the desk shows a ready-to-send draft instead.
+--
+-- Change the desk passphrase (run in the SQL Editor, replace the text in quotes):
+--   update admin_settings set key_hash = extensions.crypt('your new passphrase', extensions.gen_salt('bf'));

@@ -96,6 +96,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 /* make */
 .field{margin-top:26px}
 .hint{font-size:.78rem;color:var(--muted);font-style:italic;margin-top:6px}
+.hp{position:absolute!important;left:-10000px!important;width:1px;height:1px;opacity:0}
 .aiband{background:var(--ink);color:#fff;padding:18px 22px;margin-top:26px}
 .aiband b{display:block;font-weight:400;font-size:.7rem;letter-spacing:2px;text-transform:uppercase;color:#cfcfcf;margin-bottom:4px}
 .aiband span{font-size:1rem;line-height:1.55}
@@ -194,6 +195,7 @@ footer{max-width:700px;margin:0 auto;padding-top:20px;border-top:1px solid #e5e7
     <p class="by" style="margin-bottom:0">Choose one word. Describe it in five lines, each a little less guarded than the last.</p>
     <div id="gate"></div>
     <form id="makeForm" autocomplete="off">
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="aiband"><b>Written by you, not a machine</b><span>We want to get to know your creativity, not a computer’s. Puzzles that seem to be written by AI will not be considered.</span></div>
       <div class="field"><label class="label" for="mAns">The word</label><input id="mAns" maxlength="24" placeholder="Only you will know it" style="text-transform:uppercase;letter-spacing:2px"></div>
       <div class="field"><label class="label" for="mAlt">Also accept (optional)</label><input id="mAlt" maxlength="80" placeholder="Other answers that should count, separated by commas"></div>
@@ -217,7 +219,7 @@ footer{max-width:700px;margin:0 auto;padding-top:20px;border-top:1px solid #e5e7
     <div class="signature">— unsigned</div>
   </section>
 
-  <form class="join" id="footJoin" autocomplete="off">
+  <form class="join" id="footJoin" autocomplete="off"><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     <span class="label">Stay in touch</span>
     <p class="head">Hear when something new arrives.</p>
     <div class="joinrow"><label><span class="label">Your email</span><input type="email" id="footEmail" maxlength="254" autocomplete="email" placeholder="you@example.com"></label><button class="btn" type="submit">Keep me posted</button></div>
@@ -438,7 +440,7 @@ async function end(){
     a.innerHTML=(draft?'':`<div class="dist">${p.dist.map((n,i)=>`<div class="drow${i===at-1?' me':''}"><span class="t">${i<5?'Clue '+ROMAN[i]:'Missed'}</span><span class="b"><i style="width:${(n/max*100).toFixed(1)}%"></i></span><span class="n">${n}</span></div>`).join('')}</div>`)+
       `<div class="share" id="share"></div>`+
       (canReact?`<span class="label">Leave a word for ${esc(p.alias)}</span><div class="react">${[['clever','clever'],['fair','fair'],['hard','too hard']].map(([k,t])=>`<button data-r="${k}">${t}</button>`).join('')}</div>`:'')+
-      (draft||joined?'':`<form class="join" id="endJoin" autocomplete="off" style="margin:18px auto 14px"><p class="head">Hear when something new arrives.</p>
+      (draft||joined?'':`<form class="join" id="endJoin" autocomplete="off" style="margin:18px auto 14px"><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="head">Hear when something new arrives.</p>
         <div class="joinrow"><label><span class="label">Your email</span><input type="email" id="endEmail" maxlength="254" autocomplete="email" placeholder="you@example.com"></label><button class="btn" type="submit">Keep me posted</button></div>
         <p class="fine" id="endMsg">Never shared. Leave any time.</p></form>`)+
       `<div class="bar" style="margin-top:4px"><button class="btn" id="copy">Copy</button>
@@ -464,6 +466,7 @@ function wireJoin(formId,inputId,msgId,source){
   $(formId).addEventListener('submit',async e=>{
     e.preventDefault();const v=$(inputId).value.trim(),btn=$(formId).querySelector('button');
     if(!EMAIL_RE.test(v)){$(msgId).textContent='That email address doesn’t look right.';return}
+    if($(formId).querySelector('.hp').value){$(inputId).value='';$(msgId).textContent='Thank you. We’ll write when something new arrives.';return}
     btn.disabled=true;
     try{await rpc('subscribe',{p_email:v,p_source:source});joined=true;store('fewerlines_joined',true);
       $(inputId).value='';$(msgId).textContent='Thank you. We’ll write when something new arrives.'}
@@ -565,6 +568,7 @@ $('try').onclick=()=>{const f=check();if(!f)return;
   start({...f,id:'draft',kind:'draft',pattern:f.answer.replace(/[^ ]/g,'_'),letters:norm(f.answer).length,dist:[0,0,0,0,0,0],reactions:{}});location.hash='play';route()};
 $('makeForm').addEventListener('submit',async e=>{
   e.preventDefault();const f=check();if(!f)return;
+  if($('makeForm').querySelector('.hp').value){$('makeForm').reset();check();openVeil(['This word is no longer yours.','It has been sealed and left in the mailbox.','Once it is approved, a stranger will read your five lines.'],()=>{});return}
   $('send').disabled=true;$('send').textContent='Sealing…';
   try{
     const id=await rpc('submit_puzzle',{p_answer:f.answer,p_alts:f.alts,p_category:f.cat,p_clues:f.clues,p_alias:f.alias,
