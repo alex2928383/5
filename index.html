@@ -242,15 +242,15 @@ main:focus{outline:none}
       <div class="aiband"><b>Written by you, not a machine</b><span>We want to get to know your creativity, not a computer’s. Puzzles that seem to be written by AI will not be considered.</span></div>
       <div class="field"><label class="label" for="mAns">The word</label><input id="mAns" maxlength="24" placeholder="Only you will know it" style="text-transform:uppercase;letter-spacing:2px"></div>
       <div class="field"><label class="label" for="mAlt">Also accept (optional)</label><input id="mAlt" maxlength="80" placeholder="Other answers that should count, separated by commas"></div>
-      <div class="field"><label class="label" for="mCat">It is…</label><input id="mCat" maxlength="30" placeholder="a feeling, a place, an object"></div>
+      <div class="field"><label class="label" for="mCat">What kind of thing is it?</label><input id="mCat" maxlength="30" placeholder="a feeling, a place, an object" aria-describedby="mCatHint"><p class="hint" id="mCatHint">Players see this first, as “It is a feeling.”</p></div>
       <div id="clueFields"></div>
       <div class="field"><label class="label" for="mAlias">Signed as (optional)</label><input id="mAlias" maxlength="24" placeholder="unsigned"></div>
       <div class="pickbox">
         <p class="head">If picked, you will be the first one to know!</p>
-        <p class="sub">Leave an address and we’ll write the day your puzzle is chosen, with the date it will be published.</p>
+        <p class="sub">Leave your email address and we’ll write the day your puzzle is chosen, with the date it will be published.</p>
         <div class="field" style="margin-top:14px"><label class="label" for="mEmail">Your email (optional)</label><input id="mEmail" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com"></div>
         <label class="tick"><input type="checkbox" id="mUpdates"><span>Also tell me when Fewer Lines adds something new.</span></label>
-        <p class="fine">Your address stays private. It is never shown with your puzzle, and never shared.</p>
+        <p class="fine">Your email address stays private. It is never shown with your puzzle, and never shared.</p>
       </div>
       <label class="tick" style="margin-top:28px"><input type="checkbox" id="mOwn"><span>These five lines are my own words. <em style="color:var(--muted)">(required)</em></span></label>
       <ul class="checks" id="checks"></ul>
