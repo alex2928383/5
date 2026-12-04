@@ -72,6 +72,26 @@ td.n{white-space:nowrap}
 @media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.letter{padding:24px 20px}.gate{padding:30px 22px}.gate form{flex-wrap:wrap}
   table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid #eee}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--muted);font-size:.68rem;letter-spacing:1px;text-transform:uppercase;padding-top:2px}}
 .health{margin:14px 0 0;font-size:15px;color:#444}.health.warn{color:#8a1c1c;font-weight:bold;border-left:3px solid #8a1c1c;padding-left:10px}
+
+#stats:focus{outline:none}
+#stats h3{font-weight:400;font-size:.72rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin:34px 0 12px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--ink);border-bottom:1px solid var(--line)}
+.tiles div{padding:16px 10px;text-align:center;border-right:1px solid var(--line)}
+.tiles div:nth-child(3n){border-right:none}
+.tiles b{display:block;font-weight:400;font-size:1.7rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.tiles span{font-size:.68rem;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.tiles em{display:block;font-size:.85rem;color:var(--muted);margin-top:2px}
+.tiles.small b{font-size:1.35rem}
+.chartbox svg{display:block;width:100%;height:auto}
+.chartbox .key{font-size:.85rem;color:var(--muted);margin-top:6px}
+.chartbox .key i{display:inline-block;width:10px;height:10px;margin:0 5px 0 12px;vertical-align:-1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 36px}
+.hb{display:grid;grid-template-columns:70px 1fr 34px;align-items:center;gap:10px;margin:7px 0;font-size:.95rem}
+.hb .b{height:16px;background:#f1f1f1}.hb .b i{display:block;height:100%;background:var(--ink)}
+.hb .b i.soft{background:#9a9a9a}
+.hb .n{text-align:right;font-variant-numeric:tabular-nums}
+table.words td.n,table.words th.n{text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:640px){table.words td.n{text-align:left}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles div{border-right:none}.two{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -91,7 +111,7 @@ td.n{white-space:nowrap}
   </section>
 
   <div id="deskView" class="hidden">
-    <div class="top"><button class="btn" id="refresh">Refresh</button>&nbsp;&nbsp;<button class="btn" id="lock">Lock</button></div>
+    <div class="top"><button class="btn" id="refresh">Refresh</button>&nbsp;&nbsp;<button class="btn" id="lock">Lock</button>&nbsp;&nbsp;<a class="btn" href="#stats">The numbers</a></div>
     <div class="figs" id="figs"></div>
     <p class="health" id="health" role="status"></p>
 
@@ -103,6 +123,22 @@ td.n{white-space:nowrap}
     <p class="secnote">Today and every day already scheduled. Empty days are filled from the queue at midnight.</p>
     <div id="upcoming"></div>
     <div class="result" id="emailPanel"><div class="inner"></div></div>
+
+    <section id="stats" aria-labelledby="statsH" tabindex="-1">
+      <h2 id="statsH" style="margin-top:44px">How it's going</h2>
+      <p class="secnote"><span id="statsWhen">Loading…</span> Counts finished games. The site has no tracking, so a visit that never finishes a game isn't counted.</p>
+      <div class="tiles" id="sTiles"></div>
+      <h3>Games each day</h3>
+      <div id="sDays" class="chartbox"></div>
+      <div class="two">
+        <div><h3>Where people found it</h3><div id="sDist"></div></div>
+        <div><h3>What players said</h3><div id="sReact"></div></div>
+      </div>
+      <h3>Each daily word</h3>
+      <div id="sWords"></div>
+      <h3>Puzzle makers and people</h3>
+      <div class="tiles small" id="sPeople"></div>
+    </section>
   </div>
   </main>
 </div>
@@ -285,15 +321,92 @@ $('upcoming').addEventListener('click',async e=>{
   const panel=$('emailPanel');panel.classList.add('on');panel.scrollIntoView({behavior:'smooth',block:'start'});
   try{await showEmail(panel.querySelector('.inner'),b.dataset.prep)}catch(err){panel.querySelector('.inner').innerHTML=`<p>${esc(err.message)}</p>`}
 });
+
+/* ---------- live numbers ---------- */
+let stats=null,statsTimer=null;
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+async function loadStats(){
+  const s=await rpc('admin_stats',{p_key:pass});
+  if(!s||s.error)throw new Error(s&&s.error||'Could not load the numbers.');
+  stats=s;renderStats();
+}
+function hbars(rows,soft){
+  const max=Math.max(1,...rows.map(r=>r[1]));
+  return rows.map(([t,n,isSoft])=>`<div class="hb"><span>${esc(t)}</span><span class="b" aria-hidden="true"><i class="${isSoft||soft?'soft':''}" style="width:${(n/max*100).toFixed(1)}%"></i></span><span class="n">${esc(n)}</span></div>`).join('');
+}
+function dayChart(days){
+  let i=days.findIndex(d=>d.games>0);if(i<0)i=days.length-7;i=Math.max(0,Math.min(i,days.length-7));
+  const ds=days.slice(i),W=Math.max(320,Math.min(900,Math.round(($('sDays').clientWidth)||640))),H=W<500?220:200,pl=28,pb=26,pt=14,cw=(W-pl-8)/ds.length,max=Math.max(1,...ds.map(d=>d.games));
+  const step=max<=5?1:max<=10?2:Math.ceil(max/5);
+  let g='';
+  for(let v=0;v<=max;v+=step){const y=pt+(H-pt-pb)*(1-v/max);g+=`<line x1="${pl}" x2="${W-4}" y1="${y}" y2="${y}" stroke="#e5e5e5"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="11" fill="#666">${v}</text>`}
+  const every=Math.ceil(ds.length/10);
+  ds.forEach((d,k)=>{
+    const x=pl+k*cw+cw*.18,w=cw*.64,h=(H-pt-pb)*d.games/max,hs=(H-pt-pb)*d.solved/max,y0=H-pb;
+    const lab=new Date(d.day+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
+    g+=`<g><title>${lab}: ${plural(d.games,'game')}, ${d.solved} solved</title>`+
+      (d.games>d.solved?`<rect x="${x}" y="${y0-h}" width="${w}" height="${h-hs}" fill="#9a9a9a"/>`:'')+
+      `<rect x="${x}" y="${y0-hs}" width="${w}" height="${hs}" fill="#0a0a0a"/>`+
+      (d.games?`<text x="${x+w/2}" y="${y0-h-4}" text-anchor="middle" font-size="11" fill="#0a0a0a">${d.games}</text>`:'')+`</g>`;
+    if(k%every===0||k===ds.length-1)g+=`<text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="#666">${d.day===stats.today?'Today':lab}</text>`;
+  });
+  const total=ds.reduce((a,d)=>a+d.games,0);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Games each day: ${total} over the last ${ds.length} days, ${ds[ds.length-1].games} today" font-family="Times New Roman, serif">${g}</svg>
+    <div class="key"><i style="background:#0a0a0a;margin-left:0"></i>Solved<i style="background:#9a9a9a"></i>Missed</div>`;
+}
+function renderStats(){
+  const s=stats,t=s.totals,c=s.community,pp=s.people;
+  $('statsWhen').textContent=`Live, refreshes every minute. Last updated ${new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}.`;
+  const wk=t.week-t.prev_week;
+  const best=t.best_day?`${fmtDay(t.best_day.day)}`:'–';
+  $('sTiles').innerHTML=[
+    [t.games,'Games played',`${t.today} today`],
+    [t.week,'Last 7 days',t.prev_week?`${wk>=0?'+':''}${wk} vs the week before`:'first week'],
+    [pct(t.solved,t.games),'Solve rate',`${t.solved} of ${t.games}`],
+    [t.avg_line??'–','Average line','when solved, out of V'],
+    [t.words_played,'Words played','all time'],
+    [t.best_day?t.best_day.games:'–','Best day',best]
+  ].map(([n,l,e])=>`<div><b>${esc(n)}</b><span>${esc(l)}</span><em>${esc(e)}</em></div>`).join('');
+  $('sDays').innerHTML=dayChart(s.days);
+  $('sDist').innerHTML=hbars(['I','II','III','IV','V'].map((r,i)=>['Clue '+r,s.dist[i]]).concat([['Missed',s.dist[5],true]]));
+  const R=s.reactions,rt=R.clever+R.fair+R.hard;
+  $('sReact').innerHTML=hbars([['Clever',R.clever],['Fair',R.fair],['Hard',R.hard]])+`<p class="meta">${plural(rt,'reaction')} so far.</p>`;
+  $('sWords').innerHTML=s.words.length?`<table class="stack words"><thead><tr><th>Day</th><th>Word</th><th>Signed</th><th class="n">Games</th><th class="n">Solved</th><th class="n">Avg line</th><th>Said</th></tr></thead><tbody>${
+    s.words.map(w=>`<tr><td data-l="Day">${esc(fmtDay(w.day))}${w.day===s.today?' · today':''}</td><td data-l="Word" style="letter-spacing:2px">${esc(w.answer)}</td><td data-l="Signed">${esc(w.alias)}</td><td class="n" data-l="Games">${esc(w.games)}</td><td class="n" data-l="Solved">${esc(pct(w.solved,w.games))}</td><td class="n" data-l="Avg line">${esc(w.avg_line??'–')}</td><td data-l="Said"><span class="meta">${[['clever',w.clever],['fair',w.fair],['hard',w.hard]].filter(x=>x[1]).map(x=>x[1]+' '+x[0]).join(', ')||'–'}</span></td></tr>`).join('')}</tbody></table>`
+    :'<p class="empty">No daily words yet.</p>';
+  $('sPeople').innerHTML=[
+    [c.received,'Puzzles sent in',`${c.week} this week`],
+    [c.pending,'Waiting for you',c.pending?'see the top of the page':'all read'],
+    [c.published,'Community words published','so far'],
+    [pp.updates_list,'On the updates list','left an email'],
+    [pp.makers_with_email,'Makers who left an email','to tell if picked'],
+    [plural(Number(data&&data.queue_left)||0,'word'),'In the queue','approved, not yet used']
+  ].map(([n,l,e])=>`<div><b>${esc(n)}</b><span>${esc(l)}</span><em>${esc(e)}</em></div>`).join('');
+}
+async function tick(){
+  if(!pass||document.hidden||$('deskView').classList.contains('hidden'))return;
+  try{
+    const o=await rpc('admin_overview',{p_key:pass});
+    if(o&&!o.error){data.queue_left=o.queue_left;data.plays_today=o.plays_today;data.upcoming=o.upcoming;
+      $('figs').innerHTML=[[o.pending.length,'Waiting'],[o.queue_left,'Words in the queue'],[o.plays_today,'Games today'],[o.subscribers,'On the updates list']]
+        .map(([n,t])=>`<div><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join('');
+      if(o.pending.length!==data.pending.length&&!document.querySelector('.letter .result:not(:empty)')){data=o;nextDay=o.next_free_day;render()}}
+    await loadStats();
+  }catch(_){}
+}
+let rsz;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(stats)$('sDays').innerHTML=dayChart(stats.days)},200)});
+function startLive(){clearInterval(statsTimer);statsTimer=setInterval(tick,60000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 function show(desk){$('gateView').classList.toggle('hidden',desk);$('deskView').classList.toggle('hidden',!desk)}
 async function open(){
   $('gateMsg').textContent='Opening…';
-  try{await load();try{sessionStorage.setItem('fl_desk',pass)}catch(_){}show(true);$('gateMsg').textContent=''}
+  try{await load();try{sessionStorage.setItem('fl_desk',pass)}catch(_){}show(true);$('gateMsg').textContent='';loadStats().catch(err=>{$('statsWhen').textContent=err.message});startLive()}
   catch(err){pass='';try{sessionStorage.removeItem('fl_desk')}catch(_){}show(false);$('gateMsg').textContent=err.message}
 }
 $('gateForm').addEventListener('submit',e=>{e.preventDefault();pass=$('pass').value;$('pass').value='';open()});
-$('refresh').onclick=()=>load().catch(err=>alertish(err));
-$('lock').onclick=()=>{pass='';data=null;try{sessionStorage.removeItem('fl_desk')}catch(_){}show(false);$('gateMsg').textContent='Locked.'};
+$('refresh').onclick=()=>Promise.all([load(),loadStats()]).catch(err=>alertish(err));
+$('lock').onclick=()=>{clearInterval(statsTimer);pass='';data=null;stats=null;try{sessionStorage.removeItem('fl_desk')}catch(_){}show(false);$('gateMsg').textContent='Locked.'};
 function alertish(err){$('figs').insertAdjacentHTML('beforebegin',`<p class="msg">${esc(err.message)}</p>`)}
 if(pass)open();
 }

@@ -506,3 +506,10 @@ grant  execute on function public.get_mailbox()   to anon, authenticated;
 --
 -- Change the desk passphrase (run in the SQL Editor, replace the text in quotes):
 --   update admin_settings set key_hash = extensions.crypt('your new passphrase', extensions.gen_salt('bf'));
+
+-- ============================================================
+-- UPDATE 5 (Dec 3): admin_stats, the live numbers on admin.html
+-- Passphrase-checked like admin_overview. Read-only.
+-- ============================================================
+-- (Full definition applied as migration 'admin_stats'. To see it:)
+-- select pg_get_functiondef('public.admin_stats(text)'::regprocedure);
