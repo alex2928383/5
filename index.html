@@ -271,6 +271,7 @@ main:focus{outline:none}
   </form>
   <footer>
     <a href="#past">Past words</a> &nbsp;·&nbsp; <a href="note.html">Note from the Creator</a> &nbsp;·&nbsp; <a href="privacy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="terms.html">Terms of Service</a> &nbsp;·&nbsp; <a href="cookies.html">Cookie Policy</a> &nbsp;·&nbsp; <a href="choices.html">Your Privacy Choices</a>
+        <div class="follow" style="margin-top:8px">Follow Fewer Lines: <a href="https://www.tiktok.com/@fewerlines.com" target="_blank" rel="noopener" aria-label="Fewer Lines on TikTok (opens in a new tab)">TikTok</a> &nbsp;·&nbsp; <a href="https://www.youtube.com/@FewerLinesDaily" target="_blank" rel="noopener" aria-label="Fewer Lines on YouTube (opens in a new tab)">YouTube</a></div>
     <div style="margin-top:8px">Contact: <a href="mailto:fewerlinescontact@gmail.com">fewerlinescontact@gmail.com</a></div>
     <div style="margin-top:12px">© 2026 Fewer Lines · from the creator of <a class="unsaid" href="https://letterunsaid.com">Unsaid Letters</a></div>
   </footer>
@@ -523,7 +524,8 @@ async function end(){
         <p class="fine" id="endMsg">Never shared. Leave any time.</p></form>`)+
       `<div class="bar" style="margin-top:4px"><button class="btn" id="copy">Copy</button>
        <a class="btn" href="#make" id="onward">${draft?'Back to writing':'Leave one'}</a>${draft?'':'<a class="btn" href="#past" id="toPast">Past words</a>'}
-       <button class="btn" id="closeV">Close</button></div><div class="small" id="copied"></div>`;
+       <button class="btn" id="closeV">Close</button></div><div class="small" id="copied"></div>
+       ${draft?'':`<p class="small" style="margin-top:14px">New videos every week — follow on <a href="https://www.tiktok.com/@fewerlines.com" target="_blank" rel="noopener" aria-label="Fewer Lines on TikTok (opens in a new tab)">TikTok</a> · <a href="https://www.youtube.com/@FewerLinesDaily" target="_blank" rel="noopener" aria-label="Fewer Lines on YouTube (opens in a new tab)">YouTube</a></p>`}`;
     $('share').textContent=shareText();
     a.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{
       if(reacted[p.id])return;const k=b.dataset.r;
