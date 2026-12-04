@@ -513,3 +513,16 @@ grant  execute on function public.get_mailbox()   to anon, authenticated;
 -- ============================================================
 -- (Full definition applied as migration 'admin_stats'. To see it:)
 -- select pg_get_functiondef('public.admin_stats(text)'::regprocedure);
+
+-- ============================================================
+-- UPDATE 6 (Dec 3): phone alerts through the ntfy app
+--   * push_owner()        sends one push (max 15 an hour)
+--   * puzzle_tipoff       trigger: a push when a stranger sends a puzzle
+--                         (name and category only, never the answer)
+--   * nightly_report()    9 PM Chicago summary; pg_cron runs it hourly
+--                         and it only sends at 9 PM
+-- Your private topic name is in admin_settings.notify_topic.
+-- Test it any time:   select public.nightly_report(true);
+-- Turn the report off: select cron.unschedule('fewerlines-nightly-report');
+-- Turn tip-offs off:   drop trigger puzzle_tipoff on public.puzzles;
+-- ============================================================
