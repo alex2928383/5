@@ -526,3 +526,10 @@ grant  execute on function public.get_mailbox()   to anon, authenticated;
 -- Turn the report off: select cron.unschedule('fewerlines-nightly-report');
 -- Turn tip-offs off:   drop trigger puzzle_tipoff on public.puzzles;
 -- ============================================================
+
+-- ============================================================
+-- UPDATE 7 (Dec 3): security tidy-up
+--   pg_net moved to the extensions schema (security advisor warning).
+--   Every page now has a Content Security Policy meta tag: scripts only
+--   from the site itself, data only to this Supabase project.
+-- ============================================================
