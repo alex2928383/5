@@ -2,6 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+  /* Consent Mode: Google sets no cookies until the visitor taps Allow (see consent.js) */
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  (function(){var c=null;try{c=localStorage.getItem('fewerlines_consent')}catch(e){}
+    var ok=c==='yes'&&!navigator.globalPrivacyControl;
+    gtag('consent','default',{analytics_storage:ok?'granted':'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+    gtag('set','ads_data_redaction',true);})();
+</script>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WC55XCCF"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://fewerlines.com https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://njnbprptgvfegakbyjws.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="favicon.ico" sizes="any">

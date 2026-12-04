@@ -2,6 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+  /* Consent Mode: Google sets no cookies until the visitor taps Allow (see consent.js) */
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  (function(){var c=null;try{c=localStorage.getItem('fewerlines_consent')}catch(e){}
+    var ok=c==='yes'&&!navigator.globalPrivacyControl;
+    gtag('consent','default',{analytics_storage:ok?'granted':'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+    gtag('set','ads_data_redaction',true);})();
+</script>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WC55XCCF"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://fewerlines.com https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://njnbprptgvfegakbyjws.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -58,7 +73,7 @@ footer a{display:inline-block;padding:8px 4px}
 <p class="eff">Effective December 3, 2026</p>
 <p>Fewer Lines collects very little, and you stay in control of all of it. Here is everything you can do.</p>
 <h2>We don’t sell or share your information</h2>
-<p>We do not sell personal information, share it for advertising, or use it for targeted ads. If your browser sends a Global Privacy Control signal, we honor it automatically, and Google Analytics never loads.</p>
+<p>We do not sell personal information, share it for advertising, or use it for targeted ads. If your browser sends a Global Privacy Control signal, we honor it automatically, and Google Analytics never sets cookies.</p>
 <h2>Counting your visits</h2>
 <p>With your permission, we count visits with Google Analytics. It uses cookies and is described in our <a href="cookies.html">Cookie Policy</a>.</p>
 <p id="gaState" role="status" aria-live="polite" style="font-style:italic">Checking your choice…</p>
@@ -107,7 +122,7 @@ $('unsub').addEventListener('submit',async e=>{
   }catch(_){$('unsubMsg').textContent='That didn’t go through. Try again, or write to us.'}
 });
 function gaShow(){const c=window.flConsent&&window.flConsent.get();
-  $('gaState').textContent=c==='yes'?'You allow Google Analytics in this browser.':c==='no'?'You don’t allow Google Analytics in this browser. Nothing from Google loads.':'You haven’t chosen yet, so Google Analytics is off.'}
+  $('gaState').textContent=c==='yes'?'You allow Google Analytics in this browser.':c==='no'?'You don’t allow Google Analytics in this browser, so it sets no cookies.':'You haven’t chosen yet, so Google Analytics sets no cookies.'}
 $('gaYes').addEventListener('click',()=>{window.flConsent&&window.flConsent.set(true);gaShow()});
 $('gaNo').addEventListener('click',()=>{window.flConsent&&window.flConsent.set(false);gaShow()});
 document.addEventListener('fl-consent',gaShow);window.addEventListener('load',gaShow);

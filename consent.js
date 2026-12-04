@@ -1,25 +1,18 @@
-/* Fewer Lines: Google Analytics, only with permission.
-   Nothing from Google loads until a visitor taps Allow. The choice is kept in
+/* Fewer Lines: Google Analytics cookies, only with permission.
+   Google's tag sits in every public page's <head> with Consent Mode set to
+   "denied", so it sets no cookies until a visitor taps Allow. The choice is kept in
    this browser (localStorage "fewerlines_consent": "yes" or "no") and can be
    changed on Your Privacy Choices. A Global Privacy Control signal counts as "no". */
 (function () {
-  var GTM = 'GTM-WC55XCCF', KEY = 'fewerlines_consent';
+  var KEY = 'fewerlines_consent';
   function get() { try { return localStorage.getItem(KEY); } catch (_) { return null; } }
   function put(v) { try { localStorage.setItem(KEY, v); } catch (_) {} }
 
-  function loadGoogle() {
-    if (window.__flGtm) return; window.__flGtm = true;
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    window.gtag = gtag;
-    // analytics only: no advertising features, ever
-    gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied',
-      ad_user_data: 'denied', ad_personalization: 'denied' });
-    dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
-    var s = document.createElement('script');
-    s.async = true; s.src = 'https://www.googletagmanager.com/gtm.js?id=' + GTM;
-    document.head.appendChild(s);
-  }
+  // Google's tag is on every page (see <head>), with cookies off by default.
+  // These only switch Google Analytics cookies on or off.
+  function gtagSafe() { window.dataLayer = window.dataLayer || []; window.dataLayer.push(arguments); }
+  function grant() { gtagSafe('consent', 'update', { analytics_storage: 'granted' }); }
+  function deny() { gtagSafe('consent', 'update', { analytics_storage: 'denied' }); }
 
   function dropGoogleCookies() {
     var host = location.hostname, doms = ['', host, '.' + host, '.' + host.replace(/^www\./, '')];
@@ -35,9 +28,7 @@
 
   function choose(yes) {
     put(yes ? 'yes' : 'no'); hideBar();
-    if (yes) loadGoogle();
-    else if (window.__flGtm) { dropGoogleCookies(); location.reload(); }
-    else dropGoogleCookies();
+    if (yes) grant(); else { deny(); dropGoogleCookies(); }
     document.dispatchEvent(new CustomEvent('fl-consent', { detail: yes }));
   }
   window.flConsent = { get: get, set: choose, dropCookies: dropGoogleCookies };
@@ -63,9 +54,15 @@
     document.body.appendChild(b);
   }
 
+  // keep other open tabs in step when the choice changes
+  window.addEventListener('storage', function (e) {
+    if (e.key !== KEY) return;
+    if (e.newValue === 'yes') { grant(); hideBar(); }
+    else { deny(); dropGoogleCookies(); if (e.newValue === 'no') hideBar(); }
+  });
+
   var c = get();
-  if (c === 'yes') loadGoogle();
-  else if (c === null) {
+  if (c === null) {
     if (navigator.globalPrivacyControl) put('no');
     else if (document.body) showBar(); else document.addEventListener('DOMContentLoaded', showBar);
   }

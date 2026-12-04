@@ -2,6 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+  /* Consent Mode: Google sets no cookies until the visitor taps Allow (see consent.js) */
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  (function(){var c=null;try{c=localStorage.getItem('fewerlines_consent')}catch(e){}
+    var ok=c==='yes'&&!navigator.globalPrivacyControl;
+    gtag('consent','default',{analytics_storage:ok?'granted':'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+    gtag('set','ads_data_redaction',true);})();
+</script>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WC55XCCF"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://fewerlines.com https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://njnbprptgvfegakbyjws.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -81,7 +96,7 @@ footer a{display:inline-block;padding:8px 4px}
 <p>We use a small number of trusted services to host the site, store its data, send our emails, count visits (only if you allow it) and let us know when a new puzzle arrives. Each one gets only what it needs to do that job and may not use it for its own advertising. Our data is stored in the United States. You can ask us which services these are at any time.</p>
 <p>We may also share information if the law requires it, or to protect the site and its players from abuse.</p>
 <h2>Cookies, analytics and ads</h2>
-<p>Fewer Lines has no advertising and sets no cookies of its own. With your permission, we use Google Analytics to count visits: it records the pages you open, the site that sent you, your device and browser, and your approximate location, and it sets cookies to tell visits apart. Nothing from Google loads unless you tap <em>Allow</em>, and you can change your answer at any time on <a href="choices.html">Your Privacy Choices</a>. Advertising features are switched off. Details, including each cookie, are in our <a href="cookies.html">Cookie Policy</a>.</p>
+<p>Fewer Lines has no advertising and sets no cookies of its own. With your permission, we use Google Analytics to count visits: it records the pages you open, the site that sent you, your device and browser, and your approximate location, and it sets cookies to tell visits apart. Until you tap <em>Allow</em>, Google sets no cookies and receives only basic signals that don’t identify you, and you can change your answer at any time on <a href="choices.html">Your Privacy Choices</a>. Advertising features are switched off. Details, including each cookie, are in our <a href="cookies.html">Cookie Policy</a>.</p>
 <h2>How long we keep it</h2>
 <ul>
 <li><strong>Puzzles</strong> stay on the site until they are removed.</li>
