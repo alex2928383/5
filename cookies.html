@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://fewerlines.com; connect-src 'self' https://njnbprptgvfegakbyjws.supabase.co; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://fewerlines.com https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://njnbprptgvfegakbyjws.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -55,10 +55,19 @@ footer a{display:inline-block;padding:8px 4px}
 </header>
 <main class="sheet" id="main" tabindex="-1">
 <h1>Cookie Policy</h1>
-<p class="eff">Effective December 1, 2026</p>
-<p>The short version: Fewer Lines does not use cookies, and nothing on this site tracks you.</p>
+<p class="eff">Effective December 3, 2026</p>
+<p>The short version: Fewer Lines sets no cookies of its own. If you say yes, Google Analytics sets a few to help us count visits. If you say no, nothing tracks you.</p>
 <h2>Cookies</h2>
-<p>We don’t set any cookies. We don’t use analytics, advertising, social media buttons or any other tool that follows you around the web.</p>
+<p>Fewer Lines itself doesn’t set any cookies, and we don’t use advertising or social media buttons.</p>
+<h2>Google Analytics, only if you allow it</h2>
+<p>The first time you visit, a small note asks whether we may count your visit with Google Analytics. Nothing from Google loads until you tap <em>Allow</em>. If you tap <em>No thanks</em>, or your browser sends a Global Privacy Control signal, it never loads.</p>
+<p>If you allow it, Google Analytics sets these cookies on fewerlines.com:</p>
+<ul>
+<li><strong>_ga</strong>: tells one visit from another, so we can count visitors rather than page loads. Kept for up to 2 years.</li>
+<li><strong>_ga_</strong> followed by a code: remembers your current visit. Kept for up to 2 years.</li>
+</ul>
+<p>Google then records the pages you open, the site or app that sent you (for example TikTok or YouTube), your device and browser, and your approximate location (city or country). Google Analytics does not store your IP address. We use it only to see how many people visit and where they come from. Advertising features are switched off: nothing is used to show you ads. Google handles this data as described in its <a href="https://policies.google.com/privacy">Privacy Policy</a>.</p>
+<p>You can change your answer at any time on <a href="choices.html">Your Privacy Choices</a>. Saying no later deletes the Google Analytics cookies from this browser.</p>
 <h2>What we keep in your browser</h2>
 <p>To make the game work, your browser keeps a few small notes in its local storage. They stay on your device, are never sent to us as a group, and are only read by Fewer Lines:</p>
 <ul>
@@ -67,6 +76,7 @@ footer a{display:inline-block;padding:8px 4px}
 <li><strong>Reactions you’ve left</strong>, so each puzzle gets only one from you.</li>
 <li><strong>Puzzles you’ve sent that are awaiting approval</strong>, so you can read them back. Your email address is never kept here.</li>
 <li><strong>Whether you’ve signed up for updates</strong>, so we stop asking.</li>
+<li><strong>Your answer about Google Analytics</strong>, so we don’t ask again on every visit.</li>
 <li><strong>Your streak</strong>: how many days in a row you’ve finished the daily word, and your best run. It never leaves your device.</li>
 </ul>
 <p>These are needed for the site to work as you’d expect, so we don’t ask for permission first. Nothing in them identifies you.</p>
@@ -75,7 +85,7 @@ footer a{display:inline-block;padding:8px 4px}
 <h2>Clearing it</h2>
 <p>You can clear these notes at any time on <a href="choices.html">Your Privacy Choices</a>, or by clearing this site’s data in your browser settings. The game will simply start fresh.</p>
 <h2>Changes</h2>
-<p>If we ever add cookies or analytics, we will update this page first and, where the law requires, ask before using them.</p>
+<p>If we ever add other cookies or tracking, we will update this page first and, where the law requires, ask before using them.</p>
 <h2>Contact</h2>
 <p>Questions: <a href="mailto:fewerlinescontact@gmail.com">fewerlinescontact@gmail.com</a></p>
 <a class="back" href="index.html">Back to today’s word</a>
@@ -86,5 +96,6 @@ footer a{display:inline-block;padding:8px 4px}
     <div style="margin-top:8px">Contact: <a href="mailto:fewerlinescontact@gmail.com">fewerlinescontact@gmail.com</a></div>
   <div style="margin-top:12px">© 2026 Fewer Lines · from the creator of <a class="unsaid" href="https://letterunsaid.com">Unsaid Letters</a></div>
 </footer>
+<script src="consent.js"></script>
 </body>
 </html>

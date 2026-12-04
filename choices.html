@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://fewerlines.com; connect-src 'self' https://njnbprptgvfegakbyjws.supabase.co; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://fewerlines.com https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://njnbprptgvfegakbyjws.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -55,10 +55,14 @@ footer a{display:inline-block;padding:8px 4px}
 </header>
 <main class="sheet" id="main" tabindex="-1">
 <h1>Your Privacy Choices</h1>
-<p class="eff">Effective December 1, 2026</p>
+<p class="eff">Effective December 3, 2026</p>
 <p>Fewer Lines collects very little, and you stay in control of all of it. Here is everything you can do.</p>
 <h2>We don’t sell or share your information</h2>
-<p>We do not sell personal information, share it for advertising, or use it for targeted ads, so there is nothing you need to opt out of. If your browser sends a Global Privacy Control signal, we honor it automatically: we already treat everyone as opted out.</p>
+<p>We do not sell personal information, share it for advertising, or use it for targeted ads. If your browser sends a Global Privacy Control signal, we honor it automatically, and Google Analytics never loads.</p>
+<h2>Counting your visits</h2>
+<p>With your permission, we count visits with Google Analytics. It uses cookies and is described in our <a href="cookies.html">Cookie Policy</a>.</p>
+<p id="gaState" role="status" aria-live="polite" style="font-style:italic">Checking your choice…</p>
+<p style="display:flex;gap:10px;flex-wrap:wrap"><button class="back" id="gaYes" type="button" style="margin:0;background:#fff;cursor:pointer;font-family:inherit;color:var(--ink)">Allow</button><button class="back" id="gaNo" type="button" style="margin:0;background:#fff;cursor:pointer;font-family:inherit;color:var(--ink)">Don’t allow</button></p>
 <h2>Stop update emails</h2>
 <p>Enter the address you signed up with and we’ll stop sending you notes about new features. If you left a puzzle, we’ll still tell you if it’s picked, unless you ask us to delete your address below.</p>
 <form id="unsub" autocomplete="off" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:6px 0 4px">
@@ -102,12 +106,19 @@ $('unsub').addEventListener('submit',async e=>{
     try{localStorage.removeItem('fewerlines_joined')}catch(_){}
   }catch(_){$('unsubMsg').textContent='That didn’t go through. Try again, or write to us.'}
 });
+function gaShow(){const c=window.flConsent&&window.flConsent.get();
+  $('gaState').textContent=c==='yes'?'You allow Google Analytics in this browser.':c==='no'?'You don’t allow Google Analytics in this browser. Nothing from Google loads.':'You haven’t chosen yet, so Google Analytics is off.'}
+$('gaYes').addEventListener('click',()=>{window.flConsent&&window.flConsent.set(true);gaShow()});
+$('gaNo').addEventListener('click',()=>{window.flConsent&&window.flConsent.set(false);gaShow()});
+document.addEventListener('fl-consent',gaShow);window.addEventListener('load',gaShow);
 $('clearLocal').addEventListener('click',()=>{
   try{Object.keys(localStorage).filter(k=>k.startsWith('fewerlines_')).forEach(k=>localStorage.removeItem(k));
+    if(window.flConsent)window.flConsent.dropCookies();gaShow();
     $('clearMsg').textContent='Cleared. Fewer Lines will start fresh in this browser.'}
   catch(_){$('clearMsg').textContent='This browser didn’t allow it. You can clear site data in its settings instead.'}
 });
 }
 </script>
+<script src="consent.js"></script>
 </body>
 </html>
