@@ -71,6 +71,7 @@ td.n{white-space:nowrap}
 .hidden{display:none}
 @media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.letter{padding:24px 20px}.gate{padding:30px 22px}.gate form{flex-wrap:wrap}
   table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid #eee}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--muted);font-size:.68rem;letter-spacing:1px;text-transform:uppercase;padding-top:2px}}
+.health{margin:14px 0 0;font-size:15px;color:#444}.health.warn{color:#8a1c1c;font-weight:bold;border-left:3px solid #8a1c1c;padding-left:10px}
 </style>
 </head>
 <body>
@@ -92,6 +93,7 @@ td.n{white-space:nowrap}
   <div id="deskView" class="hidden">
     <div class="top"><button class="btn" id="refresh">Refresh</button>&nbsp;&nbsp;<button class="btn" id="lock">Lock</button></div>
     <div class="figs" id="figs"></div>
+    <p class="health" id="health" role="status"></p>
 
     <h2>Waiting to be read</h2>
     <p class="secnote">Pick a puzzle for a day and its maker is told automatically if they left an email. Approve adds it to the queue, and it becomes a daily word in turn. Reject removes it quietly.</p>
@@ -142,6 +144,14 @@ function render(){
   $('figs').innerHTML=[[o.pending.length,'Waiting'],[o.queue_left,'Words in the queue'],[o.plays_today,'Games today'],[o.subscribers,'On the updates list']]
     .map(([n,t])=>`<div><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join('');
   const taken=new Set(o.upcoming.map(u=>u.day));
+  { const last=o.upcoming.reduce((m,u)=>u.day>m?u.day:m,o.today);
+    const end=addDays(last,Number(o.queue_left)||0);
+    const days=Math.round((new Date(end+'T12:00:00')-new Date(o.today+'T12:00:00'))/864e5);
+    const h=$('health');
+    h.className='health'+(days<14?' warn':'');
+    h.textContent=days<14
+      ? `Words run out after ${fmtDay(end)}, ${days} days from now. Approve a few community words or add your own soon.`
+      : `Words last until ${fmtDay(end)} (${days} days). Every word you approve adds a day.`; }
   let suggest=nextDay;
   $('pending').innerHTML=o.pending.length?o.pending.map(p=>{
     const day=suggest;suggest=(()=>{let d=addDays(suggest,1);while(taken.has(d))d=addDays(d,1);return d})();

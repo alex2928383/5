@@ -67,6 +67,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .answer{text-align:center;margin-top:30px;padding:22px;background:var(--ink);color:#fff;animation:in .8s ease}
 .answer b{display:block;font-weight:400;font-size:1.8rem;letter-spacing:6px;padding-left:6px}
 .answer span{font-size:.7rem;letter-spacing:2px;text-transform:uppercase;opacity:.7}
+.tries{text-align:center;margin:14px 0 0;font-size:.85rem;letter-spacing:1px;color:var(--muted)}
+.tries b{font-weight:400;color:var(--ink);letter-spacing:6px;font-size:1rem;margin-left:6px}
+.streak{text-align:center;font-size:.78rem;letter-spacing:1px;text-transform:uppercase;color:var(--ink);margin:-18px 0 22px}
+.streak:empty{display:none}
+.streakbox{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:16px 0 4px;display:flex;justify-content:center;gap:34px}
+.streakbox div{text-align:center}.streakbox b{display:block;font-weight:400;font-size:1.6rem;line-height:1.1}
+.streakbox span{font-size:.68rem;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
 .pastnav{display:flex;justify-content:center;gap:10px 22px;flex-wrap:wrap;margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
 .pastnav:empty{display:none}
 .pastnav a{color:var(--ink);font-size:.78rem;letter-spacing:2px;text-transform:uppercase;text-underline-offset:5px;min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
@@ -206,12 +213,14 @@ main:focus{outline:none}
     <span class="label" id="pLabel"></span>
     <h2 id="pCat"></h2>
     <div class="by" id="pBy"></div>
+    <p class="streak" id="streak" aria-live="polite"></p>
     <div class="pattern" id="pattern"></div>
     <ol class="clues" id="clues"></ol>
     <form class="guess" id="guessForm" autocomplete="off">
       <div style="flex:1"><label class="label" for="gIn">Your guess</label><input id="gIn" maxlength="30" placeholder="…"></div>
       <button class="btn" type="submit" id="gBtn">Guess</button>
     </form>
+    <p class="tries" id="tries" aria-live="polite"></p>
     <div class="msg" id="msg" role="status" aria-live="polite"></div>
     <div class="sr" id="sr" aria-live="polite"></div>
     <div class="bar"><button class="btn" id="nextBtn">Next clue</button></div>
@@ -283,7 +292,7 @@ main:focus{outline:none}
     <span style="font-size:.95rem;color:#444">A stranger has chosen one word and described it in five lines, each a little less guarded than the last.</span></p>
     <ol>
       <li><span>You begin with the first line. Guess the word whenever you think you know it.</span></li>
-      <li><span>A wrong guess, or <em>Next clue</em>, reveals another line. Spelling slips don’t count against you.</span></li>
+      <li><span>You have <strong>three guesses</strong>. <em>Next clue</em> reveals another line for free, but every wrong guess uses one up. Guess early if you dare. Spelling slips don’t count.</span></li>
       <li><span>Find it in as few lines as you can. The fewer you need, the closer you were.</span></li>
       <li><span>Read one, then leave one: a word of your own, for someone you’ll never meet.</span></li>
     </ol>
@@ -333,6 +342,28 @@ const norm=s=>s.toUpperCase().normalize('NFD').replace(/[^A-Z]/g,'');
 const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
   for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
 const ROMAN=['I','II','III','IV','V'];
+const MAXG=3;
+/* ---------- streak (kept only in this browser) ---------- */
+const loadStreak=()=>{const v=load('fewerlines_streak',{});return v&&typeof v==='object'?v:{}};
+const dayBefore=d=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-1);return x.toISOString().slice(0,10)};
+function streakNow(){
+  const s=loadStreak();if(!s.last||!s.cur)return 0;
+  const today=daily&&daily.created?String(daily.created).slice(0,10):null;
+  if(!today)return s.cur;
+  return (s.last===today||s.last===dayBefore(today))?s.cur:0;
+}
+function bumpStreak(day){
+  day=String(day).slice(0,10);const s=loadStreak();
+  if(s.last===day)return;
+  s.cur=(s.last===dayBefore(day))?(s.cur||0)+1:1;
+  s.best=Math.max(s.best||0,s.cur);s.last=day;store('fewerlines_streak',s);
+}
+function renderStreakLine(){
+  const el=$('streak');if(!el)return;
+  if(!G||G.p.kind!=='daily'){el.textContent='';return}
+  const n=streakNow(),s=loadStreak(),doneToday=s.last===String(G.p.created).slice(0,10);
+  el.textContent=n>0?(doneToday?`Streak · ${n} ${n===1?'day':'days'} in a row`:`Your streak · ${n} ${n===1?'day':'days'}. Keep it going.`):'';
+}
 const sum=a=>a.reduce((x,y)=>x+y,0);
 
 const fromServer=(o,kind)=>({id:o.id,kind,cat:o.category,alias:o.alias,clues:o.clues,pattern:o.pattern,letters:o.letter_count,
@@ -415,7 +446,8 @@ function start(p){
   $('guessForm').style.display='';$('nextBtn').parentNode.style.display='';
   const done=p.kind!=='draft'&&results[p.id];
   G={p,shown:done?done.shown:1,log:done?done.log:[[],[],[],[],[]],over:!!done,won:done?done.won:false,
-     answer:p.kind==='draft'?p.answer:(done?done.answer:null),busy:false};
+     answer:p.kind==='draft'?p.answer:(done?done.answer:null),busy:false,
+     left:done?(done.left??Math.max(0,MAXG-done.log.flat().filter(x=>x.t==='miss').length)):MAXG};
   const when=p.kind==='daily'||p.kind==='past'?new Date(p.created+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric'}):'';
   $('pLabel').textContent=p.kind==='daily'?`Today’s word · No. ${p.number} · ${when}`:p.kind==='past'?`Past word · No. ${p.number} · ${longDay(p.created)}`:p.kind==='draft'?'Your draft':'A word from a stranger';
   $('pastNav').innerHTML=p.kind==='daily'?'<a href="#yesterday">Play yesterday’s word</a><a href="#past">All past words</a>'
@@ -425,7 +457,7 @@ function start(p){
   $('draftBar').innerHTML=p.kind==='draft'?`<div class="draft"><span>${p.pending?'Only you can see this until it is approved.':'Only you can see this draft.'}</span><a href="#make">Back to writing</a></div>`:'';
   $('msg').textContent='';$('gIn').value='';
   if(done)showResult();else{$('answerBox').innerHTML='';$('pSig').textContent='— '+p.alias}
-  render(true);tickNext();
+  renderStreakLine();render(true);tickNext();
 }
 function patternHTML(){
   const pat=G.p.pattern||G.p.answer.replace(/[^ ]/g,'_');
@@ -445,6 +477,9 @@ function render(fresh){
   $('nextBtn').disabled=lock||G.shown>=5;
   $('nextBtn').textContent=G.shown>=5?'No more clues':'Next clue';
   $('gBtn').textContent=G.busy?'…':'Guess';
+  const t=$('tries');
+  if(G.over){t.textContent=''}
+  else{t.innerHTML=`Guesses left <b aria-hidden="true">${'●'.repeat(G.left)}${'○'.repeat(MAXG-G.left)}</b><span class="sr">${G.left} of ${MAXG}</span>`}
 }
 function reveal(){if(G.shown<5){G.shown++;G.justRevealed=true;$('sr').textContent=`Line ${ROMAN[G.shown-1]}: ${G.p.clues[G.shown-1]}`}}
 $('nextBtn').onclick=()=>{if(G.over||G.busy||G.shown>=5)return;G.log[G.shown-1].push({t:'skip'});reveal();$('msg').textContent='';render()};
@@ -453,9 +488,9 @@ async function judge(raw){
   if(G.p.kind==='draft'){
     const g=norm(raw),targets=[G.p.answer,...(G.p.alts||[])].map(norm);
     const correct=targets.some(t=>g===t||g===t+'S'||g+'S'===t);
-    return {correct,close:!correct&&targets.some(t=>t.length>4&&lev(g,t)===1),answer:correct||G.shown>=5?G.p.answer:null};
+    return {correct,close:!correct&&targets.some(t=>t.length>4&&lev(g,t)===1),answer:correct||G.left<=1?G.p.answer:null};
   }
-  return rpc('check_guess',{pid:G.p.id,guess:raw,clue_no:G.shown});
+  return rpc('check_guess',{pid:G.p.id,guess:raw,clue_no:G.left<=1?5:G.shown});
 }
 $('guessForm').addEventListener('submit',async e=>{
   e.preventDefault();if(G.over||G.busy)return;
@@ -468,9 +503,12 @@ $('guessForm').addEventListener('submit',async e=>{
   const idx=G.shown-1;
   if(r.correct){G.log[idx].push({t:'hit',g:raw});G.over=true;G.won=true;G.answer=r.answer;end();return}
   if(r.close){render();$('msg').textContent='So close. Check the spelling; that one is free.';return}
-  G.log[idx].push({t:'miss',g:raw});$('gIn').value='';
-  if(G.shown>=5){G.over=true;G.answer=r.answer;end();return}
-  reveal();$('msg').textContent='Not that. Another line appears.';render();
+  G.log[idx].push({t:'miss',g:raw});$('gIn').value='';G.left--;
+  if(G.left<=0){G.over=true;G.answer=r.answer;end();return}
+  const leftTxt=G.left===1?'One guess left.':`${G.left} guesses left.`;
+  if(G.shown<5){reveal();$('msg').textContent=`Not that. Another line appears. ${leftTxt}`}
+  else{$('msg').textContent=`Not that. ${leftTxt}`}
+  render();
 });
 
 function typeText(el,text,speed,done){let i=0;el.textContent='';if(!text){done&&done();return}const t=setInterval(()=>{el.textContent+=text.charAt(i++);if(i>=text.length){clearInterval(t);done&&done()}},speed)}
@@ -493,23 +531,25 @@ function showResult(){
 }
 function shareText(){
   const p=G.p;
-  return `FEWER LINES · ${p.kind==='daily'||p.kind==='past'?'No. '+p.number:'draft'}\n`+
+  const st=streakNow();
+  return `FEWER LINES · ${p.kind==='daily'||p.kind==='past'?'No. '+p.number:'draft'}${G.won?` · ${G.left} ${G.left===1?'guess':'guesses'} to spare`:''}${p.kind==='daily'&&st>1?` · ${st}-day streak`:''}\n`+
     G.log.slice(0,G.shown).map((l,i)=>ROMAN[i].padEnd(4)+(l.map(x=>x.t==='hit'?'■':x.t==='miss'?'✕':'·').join(' ')||'·')).join('\n');
 }
 async function end(){
   const p=G.p,at=G.won?G.shown:6,draft=p.kind==='draft';
   render();$('msg').textContent='';showResult();
   if(!draft){
-    results[p.id]={won:G.won,shown:G.shown,log:G.log,answer:G.answer};store('fewerlines_results',results);
+    results[p.id]={won:G.won,shown:G.shown,log:G.log,answer:G.answer,left:G.left};
+    if(p.kind==='daily')bumpStreak(p.created);store('fewerlines_results',results);
     if(p.kind==='past'&&past){const q=past.find(x=>x.id===p.id);if(q)q.dist=p.dist}
     try{await insert('plays',{puzzle_id:p.id,solved_on:at});p.dist[at-1]++}catch(_){}
   }
-  tickNext();
+  tickNext();renderStreakLine();
   const total=sum(p.dist),sooner=sum(p.dist.slice(0,at-1));
   const ord=['first','second','third','fourth','fifth'][G.shown-1];
   const crowd=draft?'This was only a draft.':total<=1?'You are the first person to read this one.':`${total} people have read this one.`;
   const lines=G.won?[
-      G.shown===1?'You heard it in the very first line.':`You found it on the ${ord} line.`,
+      (G.shown===1?'You heard it in the very first line':`You found it on the ${ord} line`)+(G.left===MAXG?', without a wrong guess.':`, with ${G.left} ${G.left===1?'guess':'guesses'} to spare.`),
       draft?'The clues work. Someone else will feel that too.':total<=1?'Whoever comes next has you to beat.':sooner===0?'No one has found it sooner.':`${Math.round(sooner/total*100)}% of readers found it sooner.`,
       crowd]
     :['Some words stay just out of reach.',`It was ${(G.answer||'').toLowerCase()}, all along.`,crowd];
@@ -517,6 +557,7 @@ async function end(){
     const a=$('after'),max=Math.max(1,...p.dist);
     const canReact=!draft&&!reacted[p.id];
     a.innerHTML=(draft?'':`<div class="dist">${p.dist.map((n,i)=>`<div class="drow${i===at-1?' me':''}"><span class="t">${i<5?'Clue '+ROMAN[i]:'Missed'}</span><span class="b"><i style="width:${(n/max*100).toFixed(1)}%"></i></span><span class="n">${n}</span></div>`).join('')}</div>`)+
+      (p.kind==='daily'?(()=>{const s2=loadStreak();return `<div class="streakbox"><div><b>${streakNow()}</b><span>Day streak</span></div><div><b>${s2.best||0}</b><span>Best streak</span></div></div>`})():'')+
       `<div class="share" id="share"></div>`+
       (canReact?`<span class="label">Leave a word for ${esc(p.alias)}</span><div class="react">${[['clever','clever'],['fair','fair'],['hard','too hard']].map(([k,t])=>`<button data-r="${k}">${t}</button>`).join('')}</div>`:'')+
       (draft||joined?'':`<form class="join" id="endJoin" autocomplete="off" style="margin:18px auto 14px"><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="head">Hear when something new arrives.</p>
