@@ -1,0 +1,66 @@
+/* Fewer Lines: dark mode and larger text.
+   Dark follows the device until someone picks; the pick is kept in localStorage
+   (fewerlines_theme = dark | light, fewerlines_text = large) and set on <html> by
+   the small script in each page's <head>, so there is no white flash. */
+:root[data-theme=dark]{--ink:#ece7de;--muted:#a39d93;--line:#2e2d2b;color-scheme:dark}
+:root[data-theme=dark] body{background:#0e0e0f;color:var(--ink)}
+:root[data-theme=dark] .sheet{background:#161617;box-shadow:0 0 0 1px var(--ink),0 20px 44px rgba(0,0,0,.6)}
+:root[data-theme=dark] .sheet::before{background:var(--ink)}
+:root[data-theme=dark] .threshold,:root[data-theme=dark] .pickbox .sub,:root[data-theme=dark] .caret{color:#d3cdc2;border-color:#d3cdc2}
+:root[data-theme=dark] .clue.hidden,:root[data-theme=dark] .soft{color:var(--muted)}
+:root[data-theme=dark] .btn,:root[data-theme=dark] .react button,:root[data-theme=dark] .back,:root[data-theme=dark] .back[style]{background:transparent!important;color:var(--ink)}
+:root[data-theme=dark] .btn:hover:not(:disabled),:root[data-theme=dark] .back:hover{background:var(--ink)!important;color:#0e0e0f}
+:root[data-theme=dark] .answer,:root[data-theme=dark] .aiband,:root[data-theme=dark] .react button.picked,:root[data-theme=dark] .skip{color:#0e0e0f}
+:root[data-theme=dark] .skip{background:var(--ink)}
+:root[data-theme=dark] .aiband b{color:#55524d}
+:root[data-theme=dark] .drow .b i{background:#4a4845}
+:root[data-theme=dark] .drow.me .b i{background:var(--ink)}
+:root[data-theme=dark] .flag{background:var(--ink)}
+:root[data-theme=dark] footer{border-top-color:var(--line);color:var(--muted)}
+:root[data-theme=dark] .whisper{color:rgba(236,231,222,.12)}
+:root[data-theme=dark] .veil{background:rgba(14,14,15,.97)}
+:root[data-theme=dark] input,:root[data-theme=dark] textarea,:root[data-theme=dark] select{color:var(--ink);background:transparent}
+:root[data-theme=dark] input::placeholder,:root[data-theme=dark] textarea::placeholder{color:#77726a}
+:root[data-theme=dark] #flConsent{background:#161617!important;color:var(--ink)!important;border-color:var(--ink)!important}
+:root[data-theme=dark] #flConsent button[data-c=no]{background:transparent!important;color:var(--ink)!important;border-color:var(--ink)!important}
+:root[data-theme=dark] #flConsent button[data-c=yes]{background:var(--ink)!important;color:#0e0e0f!important;border-color:var(--ink)!important}
+:root[data-theme=dark] nav{background:#0e0e0f;box-shadow:0 1px 0 var(--line)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]) nav{background:#0e0e0f;box-shadow:0 1px 0 var(--line)}
+:root:not([data-theme=light]){--ink:#ece7de;--muted:#a39d93;--line:#2e2d2b;color-scheme:dark}
+:root:not([data-theme=light]) body{background:#0e0e0f;color:var(--ink)}
+:root:not([data-theme=light]) .sheet{background:#161617;box-shadow:0 0 0 1px var(--ink),0 20px 44px rgba(0,0,0,.6)}
+:root:not([data-theme=light]) .sheet::before{background:var(--ink)}
+:root:not([data-theme=light]) .threshold,:root:not([data-theme=light]) .pickbox .sub,:root:not([data-theme=light]) .caret{color:#d3cdc2;border-color:#d3cdc2}
+:root:not([data-theme=light]) .clue.hidden,:root:not([data-theme=light]) .soft{color:var(--muted)}
+:root:not([data-theme=light]) .btn,:root:not([data-theme=light]) .react button,:root:not([data-theme=light]) .back,:root:not([data-theme=light]) .back[style]{background:transparent!important;color:var(--ink)}
+:root:not([data-theme=light]) .btn:hover:not(:disabled),:root:not([data-theme=light]) .back:hover{background:var(--ink)!important;color:#0e0e0f}
+:root:not([data-theme=light]) .answer,:root:not([data-theme=light]) .aiband,:root:not([data-theme=light]) .react button.picked,:root:not([data-theme=light]) .skip{color:#0e0e0f}
+:root:not([data-theme=light]) .skip{background:var(--ink)}
+:root:not([data-theme=light]) .aiband b{color:#55524d}
+:root:not([data-theme=light]) .drow .b i{background:#4a4845}
+:root:not([data-theme=light]) .drow.me .b i{background:var(--ink)}
+:root:not([data-theme=light]) .flag{background:var(--ink)}
+:root:not([data-theme=light]) footer{border-top-color:var(--line);color:var(--muted)}
+:root:not([data-theme=light]) .whisper{color:rgba(236,231,222,.12)}
+:root:not([data-theme=light]) .veil{background:rgba(14,14,15,.97)}
+:root:not([data-theme=light]) input,:root:not([data-theme=light]) textarea,:root:not([data-theme=light]) select{color:var(--ink);background:transparent}
+:root:not([data-theme=light]) input::placeholder,:root:not([data-theme=light]) textarea::placeholder{color:#77726a}
+:root:not([data-theme=light]) #flConsent{background:#161617!important;color:var(--ink)!important;border-color:var(--ink)!important}
+:root:not([data-theme=light]) #flConsent button[data-c=no]{background:transparent!important;color:var(--ink)!important;border-color:var(--ink)!important}
+:root:not([data-theme=light]) #flConsent button[data-c=yes]{background:var(--ink)!important;color:#0e0e0f!important;border-color:var(--ink)!important}
+}
+
+/* larger text: everything sized in rem grows; px-sized body text follows */
+:root[data-text=large]{font-size:118%}
+:root[data-text=large] body{font-size:20px}
+:root[data-text=large] input,:root[data-text=large] textarea{font-size:19px}
+/* the two display buttons */
+.displaybar{position:absolute;top:10px;right:12px;display:flex;gap:6px;z-index:30}
+.displaybar button{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:transparent;color:var(--ink);font:17px "Times New Roman",Times,serif;cursor:pointer;padding:0}
+.displaybar button:hover{border-color:var(--ink)}
+.displaybar button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.displaybar button[aria-pressed=true]{border-color:var(--ink)}
+@media print{.displaybar{display:none}}
+@media(max-width:700px){body{padding-top:64px!important}}
+.veil.on ~ .displaybar{display:none}

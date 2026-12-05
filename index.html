@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem('fewerlines_theme'),s=localStorage.getItem('fewerlines_text');if(t==='dark'||t==='light')d.setAttribute('data-theme',t);if(s==='large')d.setAttribute('data-text','large')}catch(e){}})();</script>
 <script>
   /* Consent Mode: Google sets no cookies until the visitor taps Allow (see consent.js) */
   window.dataLayer = window.dataLayer || [];
@@ -24,6 +25,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e0e0f">
 <meta name="description" content="One word, described by a stranger in five lines. A quiet daily puzzle from the creator of Unsaid Letters.">
 <meta property="og:title" content="Fewer Lines">
 <meta property="og:description" content="One word, described by a stranger. The fewer lines you need, the closer you were.">
@@ -202,7 +204,20 @@ main:focus{outline:none}
  .clue{grid-template-columns:2em 1fr}
  h2{font-size:1.4rem}
 }
+
+/* calmer on phones: only revealed lines, a quiet count of the rest, bigger guess box, messages in a box */
+.clues .more{display:none}
+@media(max-width:700px){
+ .clue.hidden{display:none}
+ .clues .more{display:block;padding:12px 0 0;font-size:.95rem;color:var(--muted);list-style:none}
+ .clues .more span{letter-spacing:4px;margin-right:6px}
+ .clue{font-size:1.06rem}
+ .guess input{font-size:18px;padding:12px 6px}
+ .msg:not(:empty){border:1px solid var(--line);padding:10px 12px;font-size:.95rem}
+ .tries{font-size:.95rem;letter-spacing:0}
+}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the puzzle</a>
@@ -486,7 +501,7 @@ function render(fresh){
     const vis=i<G.shown||G.over;
     const misses=G.log[i].filter(x=>x.t==='miss').map(x=>`<s>${esc(x.g)}</s>`).join(', ');
     return `<li class="clue${vis?'':' hidden'}${!fresh&&i===G.shown-1&&!G.over&&G.justRevealed?' new':''}"><div>${vis?esc(c):'still unwritten…'}${misses?`<span class="miss">${misses}</span>`:''}</div></li>`;
-  }).join('');
+  }).join('')+(()=>{const left=G.over?0:5-G.shown;return left>0?`<li class="more" aria-hidden="true"><span>${'○ '.repeat(left).trim()}</span> ${left} more ${left===1?'line':'lines'} to go</li>`:''})();
   G.justRevealed=false;
   const lock=G.over||G.busy;
   $('gIn').disabled=$('gBtn').disabled=lock;
@@ -495,7 +510,7 @@ function render(fresh){
   $('gBtn').textContent=G.busy?'…':'Guess';
   const t=$('tries');
   if(G.over){t.textContent=''}
-  else{t.innerHTML=`Guesses left <b aria-hidden="true">${'●'.repeat(G.left)}${'○'.repeat(MAXG-G.left)}</b><span class="sr">${G.left} of ${MAXG}</span>`}
+  else{t.innerHTML=`${G.left} of ${MAXG} ${G.left===1?'guess':'guesses'} left <b aria-hidden="true">${'●'.repeat(G.left)}${'○'.repeat(MAXG-G.left)}</b>`}
 }
 function reveal(){if(G.shown<5){G.shown++;G.justRevealed=true;$('sr').textContent=`Line ${ROMAN[G.shown-1]}: ${G.p.clues[G.shown-1]}`}}
 $('nextBtn').onclick=()=>{if(G.over||G.busy||G.shown>=5)return;G.log[G.shown-1].push({t:'skip'});reveal();$('msg').textContent='';render()};
@@ -715,5 +730,6 @@ loadAll().then(route);
 }
 </script>
 <script src="consent.js"></script>
+<script src="theme.js"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem('fewerlines_theme'),s=localStorage.getItem('fewerlines_text');if(t==='dark'||t==='light')d.setAttribute('data-theme',t);if(s==='large')d.setAttribute('data-text','large')}catch(e){}})();</script>
 <script>
   /* Consent Mode: Google sets no cookies until the visitor taps Allow (see consent.js) */
   window.dataLayer = window.dataLayer || [];
@@ -24,6 +25,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e0e0f">
 <meta name="description" content="One word, described by a stranger in five lines. A quiet daily puzzle from the creator of Unsaid Letters.">
 <meta property="og:title" content="Fewer Lines">
 <meta property="og:description" content="One word, described by a stranger. The fewer lines you need, the closer you were.">
@@ -60,6 +62,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:1px dashed #0a0
 footer a{display:inline-block;padding:8px 4px}
 @media(max-width:700px){body{padding:28px 14px 80px}.subtitle{margin-bottom:26px}h1{font-size:1.5rem}.back{display:flex;justify-content:center;min-height:44px;align-items:center}}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -135,5 +138,6 @@ $('clearLocal').addEventListener('click',()=>{
 }
 </script>
 <script src="consent.js"></script>
+<script src="theme.js"></script>
 </body>
 </html>
