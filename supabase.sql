@@ -533,3 +533,12 @@ grant  execute on function public.get_mailbox()   to anon, authenticated;
 --   Every page now has a Content Security Policy meta tag: scripts only
 --   from the site itself, data only to this Supabase project.
 -- ============================================================
+
+-- UPDATE 8 (Dec 8): see every word ahead of time on admin.html
+--   admin_overview now also returns 'queue': every approved word that has
+--   never been a daily word, oldest first, the same order get_today() takes
+--   them. The desk's "Coming up" table walks the days from today: a day set
+--   in `daily` keeps its word, any other day takes the next queue word.
+--   'upcoming' rows now carry the category too. (Applied as the migration
+--   admin_overview_queue_preview.)
+-- ============================================================

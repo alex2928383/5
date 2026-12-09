@@ -72,6 +72,8 @@ td.n{white-space:nowrap}
 .hidden{display:none}
 @media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.letter{padding:24px 20px}.gate{padding:30px 22px}.gate form{flex-wrap:wrap}
   table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid #eee}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--muted);font-size:.68rem;letter-spacing:1px;text-transform:uppercase;padding-top:2px}}
+.sched tr.auto td{color:#555}
+@media(max-width:600px){.sched td:empty{display:none}}
 .health{margin:14px 0 0;font-size:15px;color:#444}.health.warn{color:#8a1c1c;font-weight:bold;border-left:3px solid #8a1c1c;padding-left:10px}
 
 #stats:focus{outline:none}
@@ -121,8 +123,9 @@ table.words td.n,table.words th.n{text-align:right;font-variant-numeric:tabular-
     <div id="pending"></div>
 
     <h2 style="margin-top:34px">Coming up</h2>
-    <p class="secnote">Today and every day already scheduled. Empty days are filled from the queue at midnight.</p>
+    <p class="secnote">Every day ahead, in order. <b style="font-weight:400;font-style:normal">Set by you</b> days are fixed. <b style="font-weight:400;font-style:normal">From the queue</b> days are filled automatically at midnight, oldest approved word first, so they change if you pick a word for that day.</p>
     <div id="upcoming"></div>
+    <div style="margin-top:14px"><button class="btn" id="moreDays" type="button">Show 14 more days</button></div>
     <div class="result" id="emailPanel"><div class="inner"></div></div>
 
     <section id="stats" aria-labelledby="statsH" tabindex="-1">
@@ -207,10 +210,35 @@ function render(){
       </div>
       <div class="result" role="status" aria-live="polite"></div>
     </article>`}).join(''):'<p class="empty">Nothing waiting. All quiet.</p>';
-  $('upcoming').innerHTML=o.upcoming.length?`<table class="stack"><thead><tr><th>Day</th><th>Word</th><th>Signed</th><th>Maker told</th></tr></thead><tbody>${
-    o.upcoming.map(u=>`<tr><td class="n" data-l="Day">${esc(fmtDay(u.day))}${u.day===o.today?' · today':''}</td><td data-l="Word" style="letter-spacing:2px">${esc(u.answer)}</td><td data-l="Signed">${esc(u.alias)}</td>
-      <td data-l="Maker told">${u.source==='editor'?'<span class="meta">your word</span>':u.notified_at?'Emailed '+esc(fmtWhen(u.notified_at)):u.has_email?`<span class="meta">not yet</span> <button class="btn" style="min-height:36px;padding:4px 12px;margin-left:6px" data-prep="${esc(u.puzzle_id||'')}">Prepare email</button>`:'<span class="meta">no email left</span>'}</td></tr>`).join('')}</tbody></table>`
-    :'<p class="empty">Nothing scheduled yet.</p>';
+  renderSchedule();
+}
+let showDays=28;
+function schedule(o){
+  /* Walk day by day from today: a day set in `daily` keeps its word; any other day
+     takes the next never-used word from the queue, the same order get_today() uses. */
+  const set=new Map(o.upcoming.map(u=>[u.day,u]));
+  const q=(o.queue||[]).slice();
+  const lastSet=o.upcoming.reduce((m,u)=>u.day>m?u.day:m,o.today);
+  const rows=[];
+  for(let i=0,d=o.today;i<showDays||d<=lastSet;i++,d=addDays(d,1)){
+    if(set.has(d)){rows.push({...set.get(d),day:d,kind:'set'});continue}
+    const n=q.shift();
+    rows.push(n?{...n,day:d,kind:'queue'}:{day:d,kind:'empty'});
+  }
+  return rows;
+}
+function renderSchedule(){
+  const o=data;if(!o)return;
+  const rows=schedule(o);
+  const told=u=>u.kind!=='set'?'':u.source==='editor'?'<span class="meta">your word</span>':u.notified_at?'Emailed '+esc(fmtWhen(u.notified_at)):u.has_email?`<span class="meta">not yet</span> <button class="btn" style="min-height:36px;padding:4px 12px;margin-left:6px" data-prep="${esc(u.puzzle_id||'')}">Prepare email</button>`:'<span class="meta">no email left</span>';
+  const how=u=>u.kind==='set'?'Set by you':u.kind==='queue'?'<span class="meta">From the queue</span>':'<span class="meta" style="color:#8a1c1c">No word left: an old word repeats</span>';
+  const seen=new Map();rows.forEach(u=>{if(u.answer){const k=String(u.answer).toUpperCase();seen.set(k,(seen.get(k)||0)+1)}});
+  $('upcoming').innerHTML=`<table class="stack sched"><thead><tr><th>Day</th><th>Word</th><th>Signed</th><th>How</th><th>Maker told</th></tr></thead><tbody>${
+    rows.map(u=>{const dup=u.answer&&seen.get(String(u.answer).toUpperCase())>1;
+      return `<tr${u.kind==='set'?'':' class="auto"'}><td class="n" data-l="Day">${esc(fmtDay(u.day))}${u.day===o.today?' · today':''}</td>
+      <td data-l="Word"><span style="letter-spacing:2px">${u.answer?esc(u.answer):'—'}</span>${u.category?`<div class="meta">${esc(u.category)}</div>`:''}${dup?'<div class="meta" style="color:#8a1c1c">appears twice in the schedule</div>':''}</td>
+      <td data-l="Signed">${u.alias?esc(u.alias):''}</td><td data-l="How">${how(u)}</td><td data-l="Maker told">${told(u)}</td></tr>`}).join('')}</tbody></table>`;
+  $('moreDays').onclick=()=>{showDays+=14;renderSchedule()};
 }
 
 /* ---------- the "you were picked" email ---------- */
