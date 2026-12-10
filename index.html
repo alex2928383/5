@@ -563,7 +563,8 @@ function shareText(){
   const p=G.p;
   const st=streakNow();
   return `FEWER LINES · ${p.kind==='daily'||p.kind==='past'?'No. '+p.number:'draft'}${G.won?` · ${G.left} ${G.left===1?'guess':'guesses'} to spare`:''}${p.kind==='daily'&&st>1?` · ${st}-day streak`:''}\n`+
-    G.log.slice(0,G.shown).map((l,i)=>ROMAN[i].padEnd(4)+(l.map(x=>x.t==='hit'?'■':x.t==='miss'?'✕':'·').join(' ')||'·')).join('\n');
+    G.log.slice(0,G.shown).map((l,i)=>ROMAN[i].padEnd(4)+(l.map(x=>x.t==='hit'?'■':x.t==='miss'?'✕':'·').join(' ')||'·')).join('\n')+
+    (p.kind==='draft'?'':`\n${p.kind==='past'?'Play it: fewerlines.com/#past':'fewerlines.com'}`);
 }
 async function end(){
   const p=G.p,at=G.won?G.shown:6,draft=p.kind==='draft';
@@ -593,7 +594,7 @@ async function end(){
       (draft||joined?'':`<form class="join" id="endJoin" autocomplete="off" style="margin:18px auto 14px"><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="head">Hear when something new arrives.</p>
         <div class="joinrow"><label><span class="label">Your email</span><input type="email" id="endEmail" maxlength="254" autocomplete="email" placeholder="you@example.com"></label><button class="btn" type="submit">Keep me posted</button></div>
         <p class="fine" id="endMsg">Never shared. Leave any time.</p></form>`)+
-      `<div class="bar" style="margin-top:4px"><button class="btn" id="copy">Copy</button>
+      `<div class="bar" style="margin-top:4px">${!draft&&navigator.share?'<button class="btn dark" id="shareBtn">Share</button>':''}<button class="btn" id="copy">Copy</button>
        <a class="btn" href="#make" id="onward">${draft?'Back to writing':'Leave one'}</a>${draft?'':'<a class="btn" href="#past" id="toPast">Past words</a>'}
        <button class="btn" id="closeV">Close</button></div><div class="small" id="copied"></div>
        ${draft?'':`<p class="small" style="margin-top:14px">New videos every week — follow on <a href="https://www.tiktok.com/@fewerlines.com" target="_blank" rel="noopener" aria-label="Fewer Lines on TikTok (opens in a new tab)">TikTok</a> · <a href="https://www.youtube.com/@FewerLinesDaily" target="_blank" rel="noopener" aria-label="Fewer Lines on YouTube (opens in a new tab)">YouTube</a></p>`}`;
@@ -605,6 +606,7 @@ async function end(){
         $('copied').textContent='Your word was left, unsigned.'}
       catch(_){a.querySelectorAll('[data-r]').forEach(x=>x.disabled=false);b.classList.remove('picked');$('copied').textContent='That didn’t send. Try again.'}
     });
+    if($('shareBtn'))$('shareBtn').onclick=async()=>{try{await navigator.share({text:shareText()});$('copied').textContent='shared.'}catch(e){if(e&&e.name!=='AbortError')$('copied').textContent='Sharing didn’t open. Use Copy instead.'}};
     $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText());$('copied').textContent='copied.'}catch(_){$('copied').textContent='copying isn’t allowed here; select the text instead.'}};
     $('closeV').onclick=closeVeil;$('onward').onclick=closeVeil;if($('toPast'))$('toPast').onclick=closeVeil;
     if($('endJoin'))wireJoin('endJoin','endEmail','endMsg','end_screen');
