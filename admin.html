@@ -254,6 +254,7 @@ function buildEmail(d){
     `Your word will be ${d.answer}, and on its day strangers everywhere will read your five lines, starting with the most guarded one:`,'',
     `“${d.first_clue}”`,'',`It will be published on ${long} (Today’s word No. ${d.number}), from midnight Central Time.`,'',
     'Until then, please keep the word to yourself. The fewer people who know, the better your first line will land.','',
+    'On the day, share it with friends (just not the answer). Something like:','','“My word is today’s Fewer Lines. Can you guess it in one line? fewerlines.com”','',
     'Visit Fewer Lines: https://fewerlines.com','','Changed your mind? Reply to this email before then, and we’ll quietly take it down.','',
     '— the editor, Fewer Lines','','You’re receiving this because you left a puzzle on Fewer Lines and asked to hear back. Your choices: https://fewerlines.com/choices.html'].join('\n');
   const F="font-family:'Times New Roman',Times,serif;color:#0a0a0a";
@@ -273,6 +274,11 @@ function buildEmail(d){
 <div style="font-size:14px;font-style:italic;color:#cfcfcf;font-family:'Times New Roman',Times,serif">Today’s word No. ${esc(d.number)} · from midnight, Central Time</div>
 </td></tr></table>
 <p style="font-size:17px;line-height:1.65;margin:24px 0 22px;${F}">Until then, please keep the word to yourself. The fewer people who know, the better your first line will land.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;border:1px dashed #0a0a0a"><tr><td style="padding:16px 18px;${F}">
+<div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#666666;font-family:'Times New Roman',Times,serif">On the day, share it with friends</div>
+<div style="font-size:17px;line-height:1.6;font-style:italic;margin-top:6px;${F}">“My word is today’s Fewer Lines. Can you guess it in one line? fewerlines.com”</div>
+<div style="font-size:13px;color:#666666;margin-top:6px;font-family:'Times New Roman',Times,serif">Copy it, send it, just keep the answer to yourself.</div>
+</td></tr></table>
 <p style="text-align:center;margin:0 0 22px"><a href="https://fewerlines.com" style="display:inline-block;padding:12px 28px;border:1px solid #0a0a0a;color:#0a0a0a;text-decoration:none;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-family:'Times New Roman',Times,serif">Visit Fewer Lines</a></p>
 <p style="font-size:15px;line-height:1.6;font-style:italic;color:#666666;margin:0 0 18px;font-family:'Times New Roman',Times,serif">Changed your mind? Reply to this email before then, and we’ll quietly take it down.</p>
 <p style="text-align:right;font-style:italic;color:#666666;margin:0;font-family:'Times New Roman',Times,serif">— the editor, Fewer Lines</p>
