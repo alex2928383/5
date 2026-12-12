@@ -565,3 +565,15 @@ grant  execute on function public.get_mailbox()   to anon, authenticated;
 --   line I (never the answer); the desk writes the post and opens X with it.
 --   (Migration admin_today_post.)
 -- ============================================================
+
+-- UPDATE 12 (Dec 12): hardening before traction
+--   * admin_ok pings the owner's phone at 20 / 100 / 500 wrong passphrases in an
+--     hour from anywhere (each address is still locked after 10).
+--   * Only words that have gone live can be read directly: puzzles and daily
+--     select policies now require a daily row with day <= chicago_today();
+--     plays and reactions only for live words. chicago_today() is executable
+--     by anon/authenticated (the policies call it).
+--   * anon/authenticated keep only SELECT on daily and puzzles and INSERT on
+--     plays and reactions; everything else goes through the functions.
+--   (Migrations admin_bruteforce_alert, publish_only_reads_and_tight_grants.)
+-- ============================================================
