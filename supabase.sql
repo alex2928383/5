@@ -550,3 +550,12 @@ grant  execute on function public.get_mailbox()   to anon, authenticated;
 --   with "Welcome back! This is your second/third… word" and the subject says
 --   "chosen again". (Applied as the migration returning_maker_emails.)
 -- ============================================================
+
+-- UPDATE 10 (Dec 12): the weekly email, "The week's words"
+--   newsletter_sends logs each send. admin_weekly_payload gives the seven
+--   words that ended yesterday (first line, maker, plays), today's number,
+--   tomorrow's maker and the active subscribers; admin_mark_weekly_sent logs
+--   it. The desk builds the email and opens Gmail with everyone in Bcc.
+--   Cron 'fewerlines-weekly-nudge' pings the phone at 9 AM Chicago on Sundays
+--   if nothing went out in the last five days. (Migration weekly_words_newsletter.)
+-- ============================================================

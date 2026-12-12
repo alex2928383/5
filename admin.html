@@ -128,6 +128,14 @@ table.words td.n,table.words th.n{text-align:right;font-variant-numeric:tabular-
     <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="moreDays" type="button">Show more days</button><button class="btn hidden" id="lessDays" type="button">Show less</button></div>
     <div class="result" id="emailPanel"><div class="inner"></div></div>
 
+    <h2 id="weeklyH" style="margin-top:44px">Weekly email</h2>
+    <p class="secnote">“The week’s words”: the first line of each of the last seven words, so subscribers can play them in Past words. It goes to everyone on the updates list, in Bcc, so nobody sees anyone else’s address. Your phone gets a nudge on Sunday mornings if it hasn’t gone out that week.</p>
+    <p class="meta" id="weeklyStatus" role="status" aria-live="polite"></p>
+    <label style="display:block;max-width:520px;margin:10px 0 12px"><span class="label">Mailing address for the footer (required by US anti-spam law; a PO box is fine)</span>
+      <input id="weeklyAddr" type="text" autocomplete="street-address" placeholder="PO Box 123, City, State ZIP" style="width:100%;border:0;border-bottom:1px solid var(--ink);padding:8px 2px;font:inherit;background:transparent"></label>
+    <div class="row"><button class="btn dark" id="weeklyPrep" type="button">Prepare this week’s email</button></div>
+    <div id="weeklyBox"></div>
+
     <section id="stats" aria-labelledby="statsH" tabindex="-1">
       <h2 id="statsH" style="margin-top:44px">How it's going</h2>
       <p class="secnote"><span id="statsWhen">Loading…</span> Counts finished games. Visits are in Google Analytics, for visitors who allowed it.</p>
@@ -177,7 +185,7 @@ const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);r
 async function load(){
   const o=await rpc('admin_overview',{p_key:pass});
   if(!o||o.error)throw new Error(o&&o.error||'Could not open the desk.');
-  data=o;nextDay=o.next_free_day;render();
+  data=o;nextDay=o.next_free_day;render();weeklyStatus();
 }
 function render(){
   const o=data;
@@ -370,6 +378,91 @@ $('upcoming').addEventListener('click',async e=>{
 let stats=null,statsTimer=null;
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+/* ---------- Weekly email: "The week's words" ---------- */
+const ADDR_KEY='fl_mail_address';
+try{$('weeklyAddr').value=localStorage.getItem(ADDR_KEY)||''}catch(_){}
+$('weeklyAddr').addEventListener('change',()=>{try{localStorage.setItem(ADDR_KEY,$('weeklyAddr').value.trim())}catch(_){}});
+async function weeklyStatus(){
+  try{const w=await rpc('admin_weekly_payload',{p_key:pass});if(!w||w.error)return;
+    const n=w.recipients.length,l=w.last_sent;
+    $('weeklyStatus').textContent=`${n} subscriber${n===1?'':'s'} on the list. `+(l?`Last sent ${fmtWhen(l.sent_at)} (words of ${fmtDay(l.week_from)} – ${fmtDay(l.week_to)}).`:'Not sent yet.');
+  }catch(_){}
+}
+function buildWeekly(w,addr){
+  const F="font-family:'Times New Roman',Times,serif;color:#0a0a0a";
+  const d=x=>new Date(x+'T12:00:00');
+  const long=x=>d(x).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  const short=x=>d(x).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const range=`${short(w.week_from)} – ${short(w.week_to)}`;
+  const U='utm_source=newsletter&utm_medium=email&utm_campaign=weeks_words';
+  const n=w.words.length;
+  const NW=['No','One','Two','Three','Four','Five','Six','Seven'];const nw=NW[n]||String(n);
+  const subject=`${nw} word${n===1?'':'s'} from strangers this week (Fewer Lines)`;
+  const by=x=>x.source==='community'?`written by ${x.alias}`:'written by the editor';
+  const tomorrow=w.tomorrow?(w.tomorrow.source==='community'?`Tomorrow: a word written by a player named ${w.tomorrow.alias}.`:'Tomorrow: a new word from the editor.'):'';
+  const today=w.today_word?`Today’s word, No. ${w.today_word.number}, is live now.`:'';
+  const rows=w.words.map(x=>`<tr><td style="padding:16px 0;border-bottom:1px solid #e3e3e3;${F}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td style="width:56px;vertical-align:top;font-size:13px;letter-spacing:1px;color:#666666;${F}">No. ${esc(x.number)}</td>
+<td style="vertical-align:top;${F}"><div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#666666;font-family:'Times New Roman',Times,serif">${esc(long(x.day))} · ${esc(x.category)} · ${esc(x.letter_count)} letters</div>
+<div style="font-size:18px;font-style:italic;line-height:1.5;margin:6px 0 4px;${F}">“${esc(x.first_clue)}”</div>
+<div style="font-size:13px;color:#666666;font-family:'Times New Roman',Times,serif">${esc(by(x))}${x.plays>0?(x.solved>0?` · ${esc(x.solved)} of ${esc(x.plays)} player${x.plays==1?'':'s'} got it`:' · nobody has solved it yet'):''}</div></td></tr></table></td></tr>`).join('');
+  const body=`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f2f2;${F}"><tr><td align="center" style="padding:28px 10px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border:1px solid #0a0a0a;${F}">
+<tr><td align="center" style="padding:34px 36px 18px;border-bottom:1px solid #d1d5db">
+<img src="https://fewerlines.com/icon-192.png" width="40" height="40" alt="" style="display:block;margin:0 auto 10px;border:0">
+<div style="font-size:24px;letter-spacing:6px;${F}">FEWER LINES</div>
+<div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#666666;margin-top:6px;font-family:'Times New Roman',Times,serif">The week’s words · ${esc(range)}</div></td></tr>
+<tr><td style="padding:26px 36px 8px;${F}">
+<p style="margin:0 0 14px;font-size:17px;line-height:1.7;${F}">Hello,</p>
+<p style="margin:0 0 14px;font-size:17px;line-height:1.7;${F}">${nw} word${n===1?'':'s'} went by this week. Here is the first line of each, the most guarded one. Did you get any of them from that line alone?</p>
+<p style="margin:0 0 6px;font-size:17px;line-height:1.7;${F}">Every one is still waiting in <i>Past words</i>, if you missed a day.</p></td></tr>
+<tr><td style="padding:0 36px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #0a0a0a">${rows}</table></td></tr>
+<tr><td align="center" style="padding:26px 36px 8px"><a href="https://fewerlines.com/?${U}#past" style="display:inline-block;padding:12px 30px;background:#0a0a0a;color:#ffffff;text-decoration:none;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-family:'Times New Roman',Times,serif">Play the week’s words</a></td></tr>
+${today||tomorrow?`<tr><td style="padding:22px 36px 6px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0a0a0a" bgcolor="#0a0a0a"><tr><td align="center" bgcolor="#0a0a0a" style="padding:20px 16px;background:#0a0a0a">
+${today?`<div style="font-size:18px;color:#ffffff;font-family:'Times New Roman',Times,serif">${esc(today)}</div>`:''}
+${tomorrow?`<div style="font-size:15px;font-style:italic;color:#cfcfcf;margin-top:6px;font-family:'Times New Roman',Times,serif">${esc(tomorrow)}</div>`:''}
+</td></tr></table></td></tr>`:''}
+<tr><td style="padding:22px 36px 30px;${F}">
+<p style="margin:0 0 14px;font-size:17px;line-height:1.7;${F}">Have a word of your own? Describe it in five lines, hardest first, and a stranger may read it next week. <a href="https://fewerlines.com/?${U}#make" style="color:#0a0a0a">Leave one here</a>.</p>
+<p style="margin:0;font-size:16px;font-style:italic;color:#666666;text-align:right;font-family:'Times New Roman',Times,serif">— the editor, Fewer Lines</p></td></tr></table>
+<p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#666666;max-width:560px;margin:16px auto 0;text-align:center">You’re getting this because you asked for updates from Fewer Lines. <a href="https://fewerlines.com/choices.html#unsub" style="color:#444444">Unsubscribe or change your choices</a>.<br>Fewer Lines · ${esc(addr||'[your mailing address]')} · From the creator of Unsaid Letters</p>
+</td></tr></table>`;
+  const text=[`FEWER LINES · The week’s words · ${range}`,'','Hello,','',
+    `${nw} word${n===1?'':'s'} went by this week. Here is the first line of each, the most guarded one. Every one is still waiting in Past words.`,'',
+    ...w.words.flatMap(x=>[`No. ${x.number} · ${long(x.day)} · ${x.category} · ${x.letter_count} letters`,`“${x.first_clue}”`,`${by(x)}`,'']),
+    `Play the week’s words: https://fewerlines.com/?${U}#past`,'',today,tomorrow,'',
+    `Have a word of your own? Leave one here: https://fewerlines.com/?${U}#make`,'','— the editor, Fewer Lines','',
+    `Unsubscribe or change your choices: https://fewerlines.com/choices.html#unsub`,`Fewer Lines · ${addr||'[your mailing address]'}`].join('\n');
+  return {subject,text,body,doc:`<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">${body}</body></html>`};
+}
+const gmailBcc=(bcc,subject)=>`https://mail.google.com/mail/?authuser=${encodeURIComponent(FROM_ACCOUNT)}&view=cm&fs=1&to=${encodeURIComponent(FROM_ACCOUNT)}&bcc=${encodeURIComponent(bcc.join(','))}&su=${encodeURIComponent(subject)}`;
+$('weeklyPrep').onclick=async()=>{
+  const box=$('weeklyBox');box.innerHTML='<p class="meta">Gathering the week’s words…</p>';
+  let w;try{w=await rpc('admin_weekly_payload',{p_key:pass})}catch(e){box.innerHTML=`<p>${esc(e.message)}</p>`;return}
+  if(!w||w.error){box.innerHTML=`<p>${esc(w&&w.error||'Could not prepare the email.')}</p>`;return}
+  if(!w.words.length){box.innerHTML='<p class="meta">No words went live in the last seven days.</p>';return}
+  const addr=$('weeklyAddr').value.trim();
+  const m=buildWeekly(w,addr),n=w.recipients.length;
+  const recent=w.last_sent&&(Date.now()-new Date(w.last_sent.sent_at))<5*864e5;
+  box.innerHTML=`<div class="mailhead"><p><span class="label">To</span>${esc(FROM_ACCOUNT)} (yourself)</p><p><span class="label">Bcc</span>${n} subscriber${n===1?'':'s'}</p><p><span class="label">Subject</span>${esc(m.subject)}</p></div>
+    ${!addr?'<p class="meta" style="color:#8a1c1c">Add your mailing address above first; the footer needs it.</p>':''}
+    ${recent?`<p class="meta" style="color:#8a1c1c">Already sent ${esc(fmtWhen(w.last_sent.sent_at))}. Sending again would repeat this week.</p>`:''}
+    <iframe class="mailpreview" title="Preview of the weekly email" sandbox></iframe>
+    <ol class="steps"><li><b>Open in Gmail</b> copies this email and opens a new message from ${esc(FROM_ACCOUNT)}, with every subscriber already in Bcc.</li>
+      <li>Click into the message and paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>, or <kbd>⌘</kbd>+<kbd>V</kbd> on a Mac).</li>
+      <li>Send it, then come back and click <b>Mark as sent</b>.</li></ol>
+    <div class="row"><button class="btn dark" data-gmail ${n?'':'disabled'}>Open in Gmail</button><button class="btn" data-copy>Copy email again</button><button class="btn" data-bcc>Copy addresses</button><button class="btn" data-sent>Mark as sent</button></div>
+    <p class="meta" data-note role="status" aria-live="polite"></p>`;
+  box.querySelector('iframe').srcdoc=m.doc;
+  const note=box.querySelector('[data-note]');
+  box.querySelector('[data-gmail]').onclick=async()=>{const ok=await copyRich(m.body,m.text);const u=gmailBcc(w.recipients,m.subject);const win=window.open(u,'_blank');
+    note.innerHTML=(ok?'Copied. In the new Gmail message, click into the body and paste.':'Copying wasn’t allowed. Use “Copy email again”, then paste.')+(win?'':` Gmail didn’t open: <a href="${esc(u)}" target="_blank" rel="noopener">open it here</a>.`)};
+  box.querySelector('[data-copy]').onclick=async()=>{note.textContent=(await copyRich(m.body,m.text))?'Copied. Paste it into the Gmail message.':'This browser didn’t allow copying.'};
+  box.querySelector('[data-bcc]').onclick=async()=>{try{await navigator.clipboard.writeText(w.recipients.join(', '));note.textContent='Addresses copied. Paste them into Bcc.'}catch(_){note.textContent='This browser didn’t allow copying.'}};
+  const ms=box.querySelector('[data-sent]');
+  ms.onclick=async()=>{ms.disabled=true;try{const x=await rpc('admin_mark_weekly_sent',{p_key:pass,p_week_from:w.week_from,p_week_to:w.week_to,p_recipients:n});if(x&&x.error)throw new Error(x.error);ms.textContent='Marked as sent';note.textContent='Marked as sent. See you next Sunday.';weeklyStatus()}catch(e){ms.disabled=false;ms.textContent='Try again'}};
+};
+
 async function loadStats(){
   const s=await rpc('admin_stats',{p_key:pass});
   if(!s||s.error)throw new Error(s&&s.error||'Could not load the numbers.');
