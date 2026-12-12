@@ -542,3 +542,11 @@ grant  execute on function public.get_mailbox()   to anon, authenticated;
 --   'upcoming' rows now carry the category too. (Applied as the migration
 --   admin_overview_queue_preview.)
 -- ============================================================
+
+-- UPDATE 9 (Dec 12): returning makers
+--   maker_earlier_days(puzzle, day): the first live day of each other approved
+--   word left with the same email address, before that day. admin_email_payload
+--   and admin_pick return it as 'earlier'; the desk's "chosen" email then opens
+--   with "Welcome back! This is your second/third… word" and the subject says
+--   "chosen again". (Applied as the migration returning_maker_emails.)
+-- ============================================================
