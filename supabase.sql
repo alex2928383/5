@@ -559,3 +559,9 @@ grant  execute on function public.get_mailbox()   to anon, authenticated;
 --   Cron 'fewerlines-weekly-nudge' pings the phone at 9 AM Chicago on Sundays
 --   if nothing went out in the last five days. (Migration weekly_words_newsletter.)
 -- ============================================================
+
+-- UPDATE 11 (Dec 12): "Today on X" on the desk
+--   admin_today_post(key) gives today's number, category, length, maker and
+--   line I (never the answer); the desk writes the post and opens X with it.
+--   (Migration admin_today_post.)
+-- ============================================================

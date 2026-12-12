@@ -128,6 +128,11 @@ table.words td.n,table.words th.n{text-align:right;font-variant-numeric:tabular-
     <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="moreDays" type="button">Show more days</button><button class="btn hidden" id="lessDays" type="button">Show less</button></div>
     <div class="result" id="emailPanel"><div class="inner"></div></div>
 
+    <h2 style="margin-top:34px">Today on X</h2>
+    <p class="secnote">Today’s first line, ready to post on <a href="https://x.com/Fewerlinesdaily" target="_blank" rel="noopener">@Fewerlinesdaily</a>. It shows only line I, which every player sees first, never the answer.</p>
+    <div class="row"><button class="btn dark" id="xPrep" type="button">Write today’s X post</button></div>
+    <div id="xBox"></div>
+
     <h2 id="weeklyH" style="margin-top:44px">Weekly email</h2>
     <p class="secnote">“The week’s words”: the first line of each of the last seven words, so subscribers can play them in Past words. It goes to everyone on the updates list, in Bcc, so nobody sees anyone else’s address. Your phone gets a nudge on Sunday mornings if it hasn’t gone out that week.</p>
     <p class="meta" id="weeklyStatus" role="status" aria-live="polite"></p>
@@ -378,6 +383,30 @@ $('upcoming').addEventListener('click',async e=>{
 let stats=null,statsTimer=null;
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+/* ---------- Today on X ---------- */
+function xPost(t,variant){
+  const head=`Fewer Lines No. ${t.number} · It is ${t.category} · ${t.letters} letters`;
+  const line=`I. “${t.first_line}”`;
+  const maker=t.source==='community'?`Today’s word was written by ${t.alias}.`:'';
+  const ask=variant==='maker'&&maker?maker+' Can you get it from one line?':'Can you get it from one line?';
+  return [head,'',line,'',ask,'fewerlines.com'].join('\n');
+}
+const xLen=s=>s.replace('fewerlines.com','x'.repeat(23)).length; // X counts any link as 23 characters
+$('xPrep').onclick=async()=>{
+  const box=$('xBox');box.innerHTML='<p class="meta">Getting today’s word…</p>';
+  let t;try{t=await rpc('admin_today_post',{p_key:pass})}catch(e){box.innerHTML=`<p>${esc(e.message)}</p>`;return}
+  if(!t||t.error){box.innerHTML=`<p>${esc(t&&t.error||'Could not get today’s word.')}</p>`;return}
+  const variants=t.source==='community'?['maker','plain']:['plain'];
+  box.innerHTML=variants.map((v,i)=>{const p=xPost(t,v),n=xLen(p);return `<div class="xpost" style="border:1px solid var(--line);padding:14px 16px;margin:12px 0;max-width:560px">
+    <pre style="white-space:pre-wrap;font:inherit;margin:0 0 10px">${esc(p)}</pre>
+    <p class="meta" style="margin:0 0 10px">${n} of 280 characters${n>280?' — too long for one post; shorten the line before posting':''}</p>
+    <div class="row"><button class="btn dark" data-xopen="${i}">Open in X</button><button class="btn" data-xcopy="${i}">Copy</button></div></div>`}).join('')+
+    '<p class="meta" data-xnote role="status" aria-live="polite"></p>';
+  const posts=variants.map(v=>xPost(t,v)),note=box.querySelector('[data-xnote]');
+  box.querySelectorAll('[data-xopen]').forEach(b=>b.onclick=()=>{const u='https://x.com/intent/post?text='+encodeURIComponent(posts[+b.dataset.xopen]);const w=window.open(u,'_blank','noopener');note.innerHTML=w?'Opened X with the post filled in. Check it, then post.':`X didn’t open: <a href="${esc(u)}" target="_blank" rel="noopener">open it here</a>.`});
+  box.querySelectorAll('[data-xcopy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(posts[+b.dataset.xcopy]);note.textContent='Copied. Paste it into a new post on X.'}catch(_){note.textContent='This browser didn’t allow copying.'}});
+};
+
 /* ---------- Weekly email: "The week's words" ---------- */
 const ADDR_KEY='fl_mail_address';
 try{$('weeklyAddr').value=localStorage.getItem(ADDR_KEY)||''}catch(_){}
