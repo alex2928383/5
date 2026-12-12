@@ -32,3 +32,6 @@
   }
   if (document.body) build(); else document.addEventListener('DOMContentLoaded', build);
 })();
+
+/* Copyright year follows the calendar: any element marked data-year shows the current year */
+(function(){function y(){var n=String(new Date().getFullYear());document.querySelectorAll('[data-year]').forEach(function(e){e.textContent=n})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',y);else y();})();
