@@ -577,3 +577,17 @@ grant  execute on function public.get_mailbox()   to anon, authenticated;
 --     plays and reactions; everything else goes through the functions.
 --   (Migrations admin_bruteforce_alert, publish_only_reads_and_tight_grants.)
 -- ============================================================
+
+-- UPDATE 13 (Dec 12): Pop culture bonus rounds (migration pop_culture_bonus)
+--   * puzzles.kind ('daily' | 'bonus'); new status 'bonus'. A bonus is never 'approved',
+--     so get_today(), the queue, the mailbox and the public puzzles policy never see it.
+--   * table bonus(puzzle_id, day unique, theme, hint): when each bonus goes live.
+--   * is_live_bonus(pid); plays/reactions accept live daily words or live bonus rounds.
+--   * check_guess accepts live bonus rounds; get_bonus_list() lists live ones, never answers.
+--   * submit_puzzle gains p_bonus (letters and numbers allowed for titles).
+--   * desk: admin_set_status keeps a bonus out of the queue (status 'bonus');
+--     admin_bonus_pick(key, id, day, theme, hint) gives it a day; admin_pick refuses
+--     bonus rounds; admin_overview adds pending.kind, 'bonus' and 'next_bonus_day'.
+--   * First three, by the editor: Movie night No. 1 (Dec 12), TV night (Dec 14),
+--     Movie night (Dec 15).
+-- ============================================================

@@ -128,6 +128,10 @@ table.words td.n,table.words th.n{text-align:right;font-variant-numeric:tabular-
     <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="moreDays" type="button">Show more days</button><button class="btn hidden" id="lessDays" type="button">Show less</button></div>
     <div class="result" id="emailPanel"><div class="inner"></div></div>
 
+    <h2 style="margin-top:34px">Pop culture bonus rounds</h2>
+    <p class="secnote">Movies, shows, songs and famous people. They live on the Pop culture tab and never enter the daily queue or anyone’s streak. The newest one that has started shows on today’s page. Players can send them in from Leave one; they arrive above, marked <i>Pop culture bonus</i>.</p>
+    <div id="bonusList"></div>
+
     <h2 style="margin-top:34px">Today on X</h2>
     <p class="secnote">Today’s first line, ready to post on <a href="https://x.com/Fewerlinesdaily" target="_blank" rel="noopener">@Fewerlinesdaily</a>. It shows only line I, which every player sees first, never the answer.</p>
     <div class="row"><button class="btn dark" id="xPrep" type="button">Write today’s X post</button></div>
@@ -212,18 +216,26 @@ function render(){
       <div class="lhead"><div><span class="label">It is ${esc(p.category)}</span><div class="word">${esc(p.answer)}</div>
         ${p.alts&&p.alts.length?`<div class="meta">also accepts ${p.alts.map(esc).join(', ')}</div>`:''}</div>
         <div style="text-align:right"><div class="meta">signed ${esc(p.alias)}<br>received ${esc(fmtWhen(p.created_at))}</div>
-        <div class="tags" style="justify-content:flex-end"><span class="tag${p.own_words?' on':''}">${p.own_words?'Own words confirmed':'Sent before the own-words box'}</span><span class="tag${p.has_email?' on':''}">${p.has_email?'Left an email':'No email'}</span></div></div></div>
+        <div class="tags" style="justify-content:flex-end">${p.kind==='bonus'?'<span class="tag on">Pop culture bonus</span>':''}<span class="tag${p.own_words?' on':''}">${p.own_words?'Own words confirmed':'Sent before the own-words box'}</span><span class="tag${p.has_email?' on':''}">${p.has_email?'Left an email':'No email'}</span></div></div></div>
       <ol class="clues">${p.clues.map(c=>`<li><span>${esc(c)}</span></li>`).join('')}</ol>
-      <div class="actions">
+      ${p.kind==='bonus'?`<div class="actions">
+        <label><span class="label">Bonus on</span><input type="date" class="bday" value="${esc(o.next_bonus_day||o.today)}" min="${esc(o.today)}"></label>
+        <label><span class="label">Theme</span><input type="text" class="btheme" maxlength="40" value="${esc(themeFor(p.category))}"></label>
+        <label><span class="label">Extra hint (year)</span><input type="text" class="bhint" maxlength="30" placeholder="e.g. 1997"></label>
+        <button class="btn dark" data-act="bonus">Publish as bonus</button>
+        <span class="spacer"></span>
+        <button class="btn" data-act="approve">Keep for later</button>
+        <button class="btn" data-act="reject">Reject</button>
+      </div>`:`<div class="actions">
         <label><span class="label">Publish on</span><input type="date" class="day" value="${esc(day)}" min="${esc(addDays(o.today,1))}"></label>
         <button class="btn dark" data-act="pick">Pick for this day</button>
         <span class="spacer"></span>
         <button class="btn" data-act="approve">Approve to queue</button>
         <button class="btn" data-act="reject">Reject</button>
-      </div>
+      </div>`}
       <div class="result" role="status" aria-live="polite"></div>
     </article>`}).join(''):'<p class="empty">Nothing waiting. All quiet.</p>';
-  renderSchedule();
+  renderSchedule();renderBonus();
 }
 const FIRST_DAYS=7;let showDays=FIRST_DAYS;
 function schedule(o){
@@ -239,6 +251,23 @@ function schedule(o){
   }
   return rows;
 }
+function themeFor(cat){cat=String(cat||'').toLowerCase();
+  return /movie|film/.test(cat)?'Movie night':/show|series|sitcom/.test(cat)?'TV night':/song|album|music/.test(cat)?'Song night':/person|star|celebrit|singer|actor|actress/.test(cat)?'Famous faces':'Pop culture'}
+function renderBonus(){
+  const o=data,el=$('bonusList');if(!el)return;const list=o.bonus||[];
+  if(!list.length){el.innerHTML='<p class="empty">No bonus rounds yet.</p>';return}
+  el.innerHTML=`<table class="stack sched"><thead><tr><th>Day</th><th>Answer</th><th>Theme</th><th>Games</th></tr></thead><tbody>${list.map(b=>`<tr>
+    <td data-l="Day">${b.day?esc(fmtDay(b.day))+(b.day>o.today?' <span class="meta">(not live yet)</span>':''):'<span class="meta">kept for later</span>'}</td>
+    <td data-l="Answer"><span style="letter-spacing:2px">${esc(b.answer)}</span><div class="meta">${esc(b.category)}${b.hint?' · '+esc(b.hint):''} · ${esc(b.alias)}</div></td>
+    <td data-l="Theme">${b.day?esc(b.theme||'—'):`<input type="date" class="lday" value="${esc(o.next_bonus_day||o.today)}" min="${esc(o.today)}" aria-label="Bonus day"> <button class="btn" data-later="${esc(b.puzzle_id)}" data-theme="${esc(themeFor(b.category))}">Give it this day</button>`}</td><td data-l="Games">${esc(b.games)}</td></tr>`).join('')}</tbody></table>`;
+}
+$('bonusList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-later]');if(!b)return;
+  const day=b.parentNode.querySelector('.lday').value;b.disabled=true;
+  try{const r=await rpc('admin_bonus_pick',{p_key:pass,p_id:b.dataset.later,p_day:day,p_theme:b.dataset.theme,p_hint:null});
+    if(r&&r.error)throw new Error(r.error);await load()}
+  catch(err){b.disabled=false;b.textContent=err.message}
+});
 function renderSchedule(){
   const o=data;if(!o)return;
   const rows=schedule(o);
@@ -351,7 +380,14 @@ $('pending').addEventListener('click',async e=>{
   card.querySelectorAll('button').forEach(x=>x.disabled=true);
   res.className='result on';res.innerHTML='<p class="meta">One moment…</p>';
   try{
-    if(act==='pick'){
+    if(act==='bonus'){
+      const day=card.querySelector('.bday').value;if(!day)throw new Error('Choose a day first.');
+      const r=await rpc('admin_bonus_pick',{p_key:pass,p_id:id,p_day:day,p_theme:card.querySelector('.btheme').value,p_hint:card.querySelector('.bhint').value||null});
+      if(r&&r.error)throw new Error(r.error);
+      card.querySelector('.actions').remove();
+      res.innerHTML=`<p><b style="font-weight:400">Bonus round set for ${esc(fmtDay(r.day))}.</b> It goes live on the Pop culture tab that day.</p>`;
+      setTimeout(()=>load().catch(()=>{}),1500);
+    }else if(act==='pick'){
       const day=card.querySelector('.day').value;
       if(!day)throw new Error('Choose a day first.');
       const r=await pick(id,day);
@@ -363,7 +399,8 @@ $('pending').addEventListener('click',async e=>{
     }else{
       const r=await rpc('admin_set_status',{p_key:pass,p_id:id,p_status:act==='approve'?'approved':'rejected'});
       if(r&&r.error)throw new Error(r.error);
-      res.innerHTML=`<p>${act==='approve'?'Approved. It is in the queue and will become a daily word in turn.':'Rejected. It won’t appear anywhere.'}</p>`;
+      const isBonus=!!card.querySelector('.bday');
+      res.innerHTML=`<p>${act==='approve'?(isBonus?'Kept for later as a bonus round. It won’t go live until you give it a day.':'Approved. It is in the queue and will become a daily word in turn.'):'Rejected. It won’t appear anywhere.'}</p>`;
       card.querySelector('.actions').remove();
       setTimeout(()=>load().catch(()=>{}),1500);
     }

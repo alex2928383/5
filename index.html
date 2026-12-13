@@ -116,6 +116,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .pastlist .done{font-size:.72rem;letter-spacing:1px;text-transform:uppercase;color:var(--ink);margin-left:6px}
 .pastlist .empty{display:block;font-style:italic;color:var(--muted);border:0}
 @media(max-width:600px){.pastlist li{grid-template-columns:minmax(0,1fr)}.pastlist .btn{width:100%}}
+.bonuscard{margin-top:28px;border:1px dashed var(--ink);padding:18px 20px}
+.bonuscard:empty{display:none}
+.bonuscard .t{font-size:1.25rem;line-height:1.3;margin:4px 0}
+.bonuscard q{display:block;font-style:italic;color:var(--muted);margin:2px 0 14px}
+.bonuscard .row{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}
+.bonuscard .note{font-size:.85rem;color:var(--muted)}
+.kindpick{border:0;padding:0;margin:0 0 10px;min-width:0}
+.kindpick legend{padding:0;margin-bottom:6px}
+.kindpick em{display:block;font-size:.85rem;color:var(--muted)}
 .nextword{text-align:center;font-style:italic;color:var(--muted);font-size:.92rem;margin-top:22px;min-height:1px}
 .nextword b{font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
 .retry{margin-top:14px}
@@ -185,7 +194,7 @@ footer{max-width:700px;margin:0 auto;padding-top:20px;border-top:1px solid #e5e7
 .caret{display:inline-block;width:6px;border-right:1px solid #444;animation:blink 1.1s steps(2,start) infinite}
 @keyframes blink{50%{opacity:0}}
 #after{opacity:0;transition:opacity 1.2s ease}
-.share{white-space:pre;font-size:1rem;letter-spacing:2px;line-height:1.5;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:16px 0}
+.share{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1rem;letter-spacing:2px;line-height:1.5;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:16px 0}
 .react{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0 16px}
 .react button{background:#fff;border:1px solid var(--line);font:inherit;font-style:italic;font-size:.92rem;padding:8px 16px;min-height:44px;cursor:pointer;color:var(--ink)}
 .react button:hover:not(:disabled){border-color:var(--ink)}
@@ -247,6 +256,7 @@ main:focus{outline:none}
 
   <nav aria-label="Fewer Lines">
     <a href="#today" data-v="today">Today</a>
+    <a href="#pop" data-v="pop">Pop culture</a>
     <a href="#make" data-v="make">Leave one</a>
   </nav>
 
@@ -270,6 +280,7 @@ main:focus{outline:none}
     <div class="bar"><button class="btn" id="nextBtn">Next clue</button></div>
     <div id="answerBox"></div>
     <div class="nextword" id="nextWord" aria-live="polite"></div>
+    <div class="bonuscard" id="bonusCard"></div>
     <nav class="pastnav" id="pastNav" aria-label="More words"></nav>
     <div class="signature" id="pSig"></div>
   </section>
@@ -283,6 +294,15 @@ main:focus{outline:none}
     <div class="bar"><a class="btn" href="#today">Back to today’s word</a></div>
   </section>
 
+  <!-- POP CULTURE -->
+  <section class="sheet" id="v-pop" aria-labelledby="popTitle">
+    <span class="label">Bonus rounds</span>
+    <h2 id="popTitle">Pop culture</h2>
+    <p class="by">Movies, shows, songs and famous faces, each described in five lines. Just for fun: bonus rounds never touch your streak.</p>
+    <ul class="pastlist" id="popList" aria-live="polite"></ul>
+    <div class="bar"><a class="btn" href="#make" id="popMake">Write one</a><a class="btn" href="#today">Back to today’s word</a></div>
+  </section>
+
 
   <!-- MAKE -->
   <section class="sheet" id="v-make" aria-label="Leave one">
@@ -293,7 +313,11 @@ main:focus{outline:none}
     <form id="makeForm" autocomplete="off">
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="aiband"><b>Written by you, not a machine</b><span>We want to get to know your creativity, not a computer’s. Puzzles that seem to be written by AI will not be considered.</span></div>
-      <div class="field"><label class="label" for="mAns">The word</label><input id="mAns" maxlength="24" placeholder="Only you will know it" style="text-transform:uppercase;letter-spacing:2px"></div>
+      <fieldset class="field kindpick"><legend class="label">Where should it go?</legend>
+        <label class="tick"><input type="radio" name="mKind" value="daily" checked><span>The daily word <em>a feeling, a place, a thing</em></span></label>
+        <label class="tick"><input type="radio" name="mKind" value="bonus" id="mBonus"><span>A pop culture bonus round <em>a movie, a TV show, a song, a famous person</em></span></label>
+      </fieldset>
+      <div class="field"><label class="label" for="mAns" id="mAnsLabel">The word</label><input id="mAns" maxlength="24" placeholder="Only you will know it" style="text-transform:uppercase;letter-spacing:2px"></div>
       <div class="field"><label class="label" for="mAlt">Also accept (optional)</label><input id="mAlt" maxlength="80" placeholder="Other answers that should count, separated by commas"></div>
       <div class="field"><label class="label" for="mCat">What kind of thing is it?</label><input id="mCat" maxlength="30" placeholder="a feeling, a place, an object" aria-describedby="mCatHint"><p class="hint" id="mCatHint">Players see this first, as “It is a feeling.”</p></div>
       <div id="clueFields"></div>
@@ -414,7 +438,7 @@ const fromServer=(o,kind)=>({id:o.id,kind,cat:o.category,alias:o.alias,clues:o.c
   dist:(o.dist||[0,0,0,0,0,0]).map(Number),reactions:o.reactions||{clever:0,fair:0,hard:0},
   created:o.day||o.created_at,number:o.number});
 
-let daily=null,G=null,nextAt=0,loadError=false,past=null,pastError=false;
+let daily=null,G=null,nextAt=0,loadError=false,past=null,pastError=false,bonus=null,bonusError=false;
 
 /* ---------- loading ---------- */
 async function loadAll(){
@@ -430,6 +454,32 @@ async function loadAll(){
 async function loadPast(){
   try{const m=await rpc('get_past',{p_limit:60});past=(m||[]).map(o=>fromServer(o,'past'));pastError=false}
   catch(e){pastError=true}
+}
+async function loadBonus(){
+  try{const m=await rpc('get_bonus_list');bonus=(m||[]).map(o=>({...fromServer(o,'bonus'),theme:o.theme||'Pop culture',hint:o.hint||''}));bonusError=false}
+  catch(e){bonusError=true}
+}
+function renderPop(){
+  const ul=$('popList');
+  if(bonusError){ul.innerHTML='<li class="empty">The bonus rounds could not be reached. Check your connection and try again.</li>';return}
+  if(!bonus){ul.innerHTML='<li class="empty">Opening the bonus rounds…</li>';return}
+  if(!bonus.length){ul.innerHTML='<li class="empty">The first bonus round arrives soon.</li>';return}
+  ul.innerHTML=bonus.map(p=>{
+    const t=sumDist(p.dist),solved=t?Math.round((t-p.dist[5])/t*100):0,mine=results[p.id];
+    const stats=t?`${t} played · ${solved}% found it`:'no one has played it yet';
+    return `<li><div><div class="no">${esc(p.theme)} · No. ${esc(p.number)}${mine?`<span class="done"> · ${mine.won?'found':'read'}</span>`:''}</div>
+      <div class="what">It is ${esc(p.cat)}.</div><div class="meta">${p.hint?esc(p.hint)+' · ':''}described by ${esc(p.alias)} · ${esc(stats)}</div></div>
+      <button class="btn" type="button" data-bonus="${esc(p.id)}" aria-label="${mine?'See your result for':'Play'} ${esc(p.theme)} No. ${esc(p.number)}, ${esc(p.cat)}">${mine?'See yours':'Play'}</button></li>`;
+  }).join('');
+}
+$('popList').addEventListener('click',e=>{const b=e.target.closest('[data-bonus]');if(!b)return;const p=(bonus||[]).find(x=>x.id===b.dataset.bonus);if(p){start(p);location.hash='play'}});
+function renderBonusCard(){
+  const el=$('bonusCard');if(!el)return;
+  if(!G||G.p.kind!=='daily'||!bonus||!bonus.length){el.innerHTML='';return}
+  const b=bonus[0],mine=results[b.id];
+  el.innerHTML=`<span class="label">Bonus round · ${esc(b.theme)}</span><div class="t">Guess ${esc(b.cat)} in fewer lines.</div><q>${esc(b.clues[0])}</q>
+    <div class="row"><button class="btn" type="button" id="bonusGo">${mine?'See yours':'Play the bonus'}</button><span class="note">just for fun · it never touches your streak</span></div>`;
+  $('bonusGo').onclick=()=>{start(b);location.hash='play'};
 }
 const longDay=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
 const sumDist=a=>a.reduce((x,y)=>x+y,0);
@@ -466,7 +516,7 @@ function showLoadError(){
 function route(){
   let v=location.hash.slice(1)||'today';
   if(v==='yesterday'){openYesterday();return}
-  if(!['today','play','make','past'].includes(v))v='today';
+  if(!['today','play','make','past','pop'].includes(v))v='today';
   const sec=v==='today'||v==='play'?'play':v;
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='v-'+sec));
   if(sec==='play'){
@@ -478,10 +528,11 @@ function route(){
     else if(v==='today'&&(!G||G.p.id!==daily.id))start(daily);
     else if(v==='play'&&!G)start(daily);
   }
-  const navKey=sec==='play'?(G&&G.p.kind==='draft'?'make':G&&G.p.kind==='past'?'past':'today'):v;
+  const navKey=sec==='play'?(G&&G.p.kind==='draft'?'make':G&&G.p.kind==='past'?'past':G&&G.p.kind==='bonus'?'pop':'today'):v;
   document.querySelectorAll('nav a').forEach(a=>{const on=a.dataset.v===navKey;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(sec==='make')renderGate();
   if(sec==='past'){renderPast();if(!past&&!pastError)loadPast().then(renderPast)}
+  if(sec==='pop'){renderPop();if(!bonus)loadBonus().then(renderPop)}
 }
 window.addEventListener('hashchange',()=>{route();const m=$('main');if(m&&!document.querySelector('.veil.on')){m.focus({preventScroll:true});const nav=document.querySelector('nav');if(nav&&nav.getBoundingClientRect().top<=0)window.scrollTo({top:m.offsetTop-nav.offsetHeight-8})}});
 
@@ -493,20 +544,21 @@ function start(p){
      answer:p.kind==='draft'?p.answer:(done?done.answer:null),busy:false,
      left:done?(done.left??Math.max(0,MAXG-done.log.flat().filter(x=>x.t==='miss').length)):MAXG};
   const when=p.kind==='daily'||p.kind==='past'?new Date(p.created+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric'}):'';
-  $('pLabel').textContent=p.kind==='daily'?`Today’s word · No. ${p.number} · ${when}`:p.kind==='past'?`Past word · No. ${p.number} · ${longDay(p.created)}`:p.kind==='draft'?'Your draft':'A word from a stranger';
+  $('pLabel').textContent=p.kind==='daily'?`Today’s word · No. ${p.number} · ${when}`:p.kind==='past'?`Past word · No. ${p.number} · ${longDay(p.created)}`:p.kind==='bonus'?`Bonus round · ${p.theme} · No. ${p.number}`:p.kind==='draft'?'Your draft':'A word from a stranger';
   $('pastNav').innerHTML=p.kind==='daily'?'<a href="#yesterday">Play yesterday’s word</a><a href="#past">All past words</a>'
-    :p.kind==='past'?'<a href="#today">Back to today’s word</a><a href="#past">All past words</a>':'';
+    :p.kind==='past'?'<a href="#today">Back to today’s word</a><a href="#past">All past words</a>'
+    :p.kind==='bonus'?'<a href="#today">Back to today’s word</a><a href="#pop">More bonus rounds</a>':'';
   $('pCat').textContent='It is '+p.cat+'.';
   $('pBy').textContent='described by '+p.alias;
   $('draftBar').innerHTML=p.kind==='draft'?`<div class="draft"><span>${p.pending?'Only you can see this until it is approved.':'Only you can see this draft.'}</span><a href="#make">Back to writing</a></div>`:'';
   $('msg').textContent='';$('gIn').value='';
   if(done)showResult();else{$('answerBox').innerHTML='';$('pSig').textContent='— '+p.alias}
-  renderStreakLine();render(true);tickNext();
+  renderStreakLine();render(true);tickNext();renderBonusCard();
 }
 function patternHTML(){
   const pat=G.p.pattern||G.p.answer.replace(/[^ ]/g,'_');
   const shown=G.over&&G.answer?G.answer.split('').join(' '):pat.split('').map(c=>c===' '?' ':'_').join(' ');
-  return esc(shown)+`<small>${G.p.letters||norm(G.answer||'').length} letters</small>`;
+  return esc(shown)+`<small>${G.p.letters||norm(G.answer||'').length} letters${G.p.kind==='bonus'&&G.p.hint?' · '+esc(G.p.hint):''}</small>`;
 }
 function render(fresh){
   $('pattern').innerHTML=patternHTML();
@@ -576,9 +628,9 @@ function showResult(){
 function shareText(){
   const p=G.p;
   const st=streakNow();
-  return `FEWER LINES · ${p.kind==='daily'||p.kind==='past'?'No. '+p.number:'draft'}${G.won?` · ${G.left} ${G.left===1?'guess':'guesses'} to spare`:''}${p.kind==='daily'&&st>1?` · ${st}-day streak`:''}\n`+
+  return `FEWER LINES · ${p.kind==='daily'||p.kind==='past'?'No. '+p.number:p.kind==='bonus'?p.theme+' No. '+p.number:'draft'}${G.won?` · ${G.left} ${G.left===1?'guess':'guesses'} to spare`:''}${p.kind==='daily'&&st>1?` · ${st}-day streak`:''}\n`+
     G.log.slice(0,G.shown).map((l,i)=>ROMAN[i].padEnd(4)+(l.map(x=>x.t==='hit'?'■':x.t==='miss'?'✕':'·').join(' ')||'·')).join('\n')+
-    (p.kind==='draft'?'':`\n${p.kind==='past'?'Play it: fewerlines.com/#past':'fewerlines.com'}`);
+    (p.kind==='draft'?'':`\n${p.kind==='past'?'Play it: fewerlines.com/#past':p.kind==='bonus'?'Play it: fewerlines.com/#pop':'fewerlines.com'}`);
 }
 async function end(){
   const p=G.p,at=G.won?G.shown:6,draft=p.kind==='draft';
@@ -609,7 +661,7 @@ async function end(){
         <div class="joinrow"><label><span class="label">Your email</span><input type="email" id="endEmail" maxlength="254" autocomplete="email" placeholder="you@example.com"></label><button class="btn" type="submit">Keep me posted</button></div>
         <p class="fine" id="endMsg">Never shared. Leave any time.</p></form>`)+
       `<div class="bar" style="margin-top:4px">${!draft&&navigator.share?'<button class="btn dark" id="shareBtn">Share</button>':''}<button class="btn" id="copy">Copy</button>
-       <a class="btn" href="#make" id="onward">${draft?'Back to writing':'Leave one'}</a>${draft?'':'<a class="btn" href="#past" id="toPast">Past words</a>'}
+       <a class="btn" href="#make" id="onward">${draft?'Back to writing':'Leave one'}</a>${draft?'':p.kind==='bonus'?'<a class="btn" href="#pop" id="toPast">More bonus rounds</a>':'<a class="btn" href="#past" id="toPast">Past words</a>'}
        <button class="btn" id="closeV">Close</button></div><div class="small" id="copied"></div>
        ${draft?'':`<p class="small" style="margin-top:14px">New videos every week — follow on <a href="https://www.tiktok.com/@fewerlines.com" target="_blank" rel="noopener" aria-label="Fewer Lines on TikTok (opens in a new tab)">TikTok</a> · <a href="https://www.youtube.com/@FewerLinesDaily" target="_blank" rel="noopener" aria-label="Fewer Lines on YouTube (opens in a new tab)">YouTube</a> · <a href="https://x.com/Fewerlinesdaily" target="_blank" rel="noopener" aria-label="Fewer Lines on X (opens in a new tab)">X</a></p>`}`;
     $('share').textContent=shareText();
@@ -653,7 +705,7 @@ function tickNext(){
 async function checkMidnight(){
   if(!nextAt||Date.now()<nextAt+2000)return;
   const old=daily&&daily.id;nextAt=0;
-  await loadAll();past=null;
+  await loadAll();past=null;loadBonus().then(renderBonusCard);
   if(daily&&daily.id!==old&&(!G||G.p.kind==='daily'||G.over)&&(location.hash||'#today')==='#today'){G=null;route()}
 }
 setInterval(()=>{tickNext();checkMidnight()},20000);
@@ -676,15 +728,22 @@ function readForm(){
     cat:$('mCat').value.trim().toLowerCase(),
     alias:$('mAlias').value.trim()||'unsigned',
     clues:[0,1,2,3,4].map(i=>$('k'+i).value.trim()),
-    email:$('mEmail').value.trim(),updates:$('mUpdates').checked};
+    email:$('mEmail').value.trim(),updates:$('mUpdates').checked,bonus:$('mBonus').checked};
 }
 const EMAIL_RE=/^[^@\s<>]+@[^@\s<>]+\.[A-Za-z]{2,}$/;
+function applyKind(){
+  const b=$('mBonus').checked;
+  $('mAnsLabel').textContent=b?'The title or name':'The word';
+  $('mCat').placeholder=b?'a movie, a TV show, a song, a famous person':'a feeling, a place, an object';
+  $('mCatHint').textContent=b?'Players see this first, as “It is a movie.” Use your own words: no quotes from songs or scripts.':'Players see this first, as “It is a feeling.”';
+}
 function check(){
+  applyKind();
   const f=readForm(),a=norm(f.answer);
   const leaks=a.length>2&&f.clues.some(c=>norm(c).includes(a));
   const checks=[
     [a.length>=2&&f.answer.length<=24,'A word of 2 to 24 letters'],
-    [/^[A-Z][A-Z \-']*$/.test(f.answer),'Only letters (spaces are fine)'],
+    [f.bonus?/^[A-Z0-9][A-Z0-9 \-']*$/.test(f.answer):/^[A-Z][A-Z \-']*$/.test(f.answer),f.bonus?'Only letters and numbers (spaces are fine)':'Only letters (spaces are fine)'],
     [f.cat.length>0,'Say what kind of thing it is'],
     [f.clues.every(c=>c.length>=6),'Five lines written'],
     [!leaks,'The word never appears in a clue'],
@@ -706,13 +765,13 @@ $('makeForm').addEventListener('submit',async e=>{
   $('send').disabled=true;$('send').textContent='Sealing…';
   try{
     const id=await rpc('submit_puzzle',{p_answer:f.answer,p_alts:f.alts,p_category:f.cat,p_clues:f.clues,p_alias:f.alias,
-      p_email:f.email||null,p_updates:!!(f.email&&f.updates),p_own_words:$('mOwn').checked});
+      p_email:f.email||null,p_updates:!!(f.email&&f.updates),p_own_words:$('mOwn').checked,p_bonus:!!f.bonus});
     if(f.email&&f.updates){joined=true;store('fewerlines_joined',true)}
     const {email:_e,updates:_u,...kept}=f;
     mine.unshift({...kept,id,server:true,created:new Date().toISOString(),pattern:f.answer.replace(/[^ ]/g,'_'),letters:norm(f.answer).length,dist:[0,0,0,0,0,0],reactions:{}});
     store('fewerlines_mine',mine);
     $('makeForm').reset();check();
-    openVeil(['This word is no longer yours.','It has been sealed and sent.',f.email?'If it is picked, you will be the first to know.':'Once it is approved, a stranger will read your five lines.'],()=>{
+    openVeil(['This word is no longer yours.','It has been sealed and sent.',f.email?'If it is picked, you will be the first to know.':f.bonus?'Once it is approved, it could become a bonus round.':'Once it is approved, a stranger will read your five lines.'],()=>{
       $('after').innerHTML='<div class="bar"><a class="btn" href="#today" id="toMb">Back to today’s word</a></div>';$('toMb').onclick=closeVeil;
     });
   }catch(err){$('sendErr').textContent=err.message||'It didn’t send. Try again.'}
@@ -742,6 +801,8 @@ if(!welcomed)showRules();
 /* ---------- start ---------- */
 $('pCat').textContent='Opening today’s word…';
 loadAll().then(route);
+loadBonus().then(()=>{renderBonusCard();if(location.hash==='#pop')renderPop()});
+$('popMake').onclick=()=>{$('mBonus').checked=true;check()};
 }
 </script>
 <script src="consent.js"></script>
