@@ -594,3 +594,5 @@ grant  execute on function public.get_mailbox()   to anon, authenticated;
 -- UPDATE 13b (Dec 12, later): Movie night No. 2 added for Dec 13 (so there is a new bonus every day
 -- through Dec 15). Site: the Pop culture tab now opens the newest bonus round directly; the list of
 -- all bonus rounds moved to #popall.
+-- UPDATE 14 (Dec 13): admin_overview's 'bonus' rows also carry first_clue and letter_count, for the
+-- desk's "Write today's Pop culture post" (X) button. Line I only, never the answer.
