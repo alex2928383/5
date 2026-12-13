@@ -591,3 +591,6 @@ grant  execute on function public.get_mailbox()   to anon, authenticated;
 --   * First three, by the editor: Movie night No. 1 (Dec 12), TV night (Dec 14),
 --     Movie night (Dec 15).
 -- ============================================================
+-- UPDATE 13b (Dec 12, later): Movie night No. 2 added for Dec 13 (so there is a new bonus every day
+-- through Dec 15). Site: the Pop culture tab now opens the newest bonus round directly; the list of
+-- all bonus rounds moved to #popall.

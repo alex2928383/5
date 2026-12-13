@@ -516,8 +516,14 @@ function showLoadError(){
 function route(){
   let v=location.hash.slice(1)||'today';
   if(v==='yesterday'){openYesterday();return}
-  if(!['today','play','make','past','pop'].includes(v))v='today';
-  const sec=v==='today'||v==='play'?'play':v;
+  if(!['today','play','make','past','pop','popall'].includes(v))v='today';
+  if(v==='pop'){
+    /* Pop culture opens straight into the newest bonus round, like Today does */
+    if(!bonus&&!bonusError){v='popall';loadBonus().then(()=>{if(location.hash==='#pop')route()})}
+    else if(bonus&&bonus.length){if(!G||G.p.kind!=='bonus'||G.p.id!==bonus[0].id)start(bonus[0])}
+    else v='popall';
+  }
+  const sec=v==='today'||v==='play'||v==='pop'?'play':v==='popall'?'pop':v;
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='v-'+sec));
   if(sec==='play'){
     if(loadError){showLoadError()}
@@ -528,7 +534,7 @@ function route(){
     else if(v==='today'&&(!G||G.p.id!==daily.id))start(daily);
     else if(v==='play'&&!G)start(daily);
   }
-  const navKey=sec==='play'?(G&&G.p.kind==='draft'?'make':G&&G.p.kind==='past'?'past':G&&G.p.kind==='bonus'?'pop':'today'):v;
+  const navKey=v==='popall'?'pop':sec==='play'?(G&&G.p.kind==='draft'?'make':G&&G.p.kind==='past'?'past':G&&G.p.kind==='bonus'?'pop':'today'):v;
   document.querySelectorAll('nav a').forEach(a=>{const on=a.dataset.v===navKey;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(sec==='make')renderGate();
   if(sec==='past'){renderPast();if(!past&&!pastError)loadPast().then(renderPast)}
@@ -547,7 +553,7 @@ function start(p){
   $('pLabel').textContent=p.kind==='daily'?`Today’s word · No. ${p.number} · ${when}`:p.kind==='past'?`Past word · No. ${p.number} · ${longDay(p.created)}`:p.kind==='bonus'?`Bonus round · ${p.theme} · No. ${p.number}`:p.kind==='draft'?'Your draft':'A word from a stranger';
   $('pastNav').innerHTML=p.kind==='daily'?'<a href="#yesterday">Play yesterday’s word</a><a href="#past">All past words</a>'
     :p.kind==='past'?'<a href="#today">Back to today’s word</a><a href="#past">All past words</a>'
-    :p.kind==='bonus'?'<a href="#today">Back to today’s word</a><a href="#pop">More bonus rounds</a>':'';
+    :p.kind==='bonus'?'<a href="#today">Back to today’s word</a><a href="#popall">All bonus rounds</a>':'';
   $('pCat').textContent='It is '+p.cat+'.';
   $('pBy').textContent='described by '+p.alias;
   $('draftBar').innerHTML=p.kind==='draft'?`<div class="draft"><span>${p.pending?'Only you can see this until it is approved.':'Only you can see this draft.'}</span><a href="#make">Back to writing</a></div>`:'';
@@ -661,7 +667,7 @@ async function end(){
         <div class="joinrow"><label><span class="label">Your email</span><input type="email" id="endEmail" maxlength="254" autocomplete="email" placeholder="you@example.com"></label><button class="btn" type="submit">Keep me posted</button></div>
         <p class="fine" id="endMsg">Never shared. Leave any time.</p></form>`)+
       `<div class="bar" style="margin-top:4px">${!draft&&navigator.share?'<button class="btn dark" id="shareBtn">Share</button>':''}<button class="btn" id="copy">Copy</button>
-       <a class="btn" href="#make" id="onward">${draft?'Back to writing':'Leave one'}</a>${draft?'':p.kind==='bonus'?'<a class="btn" href="#pop" id="toPast">More bonus rounds</a>':'<a class="btn" href="#past" id="toPast">Past words</a>'}
+       <a class="btn" href="#make" id="onward">${draft?'Back to writing':'Leave one'}</a>${draft?'':p.kind==='bonus'?'<a class="btn" href="#popall" id="toPast">All bonus rounds</a>':'<a class="btn" href="#past" id="toPast">Past words</a>'}
        <button class="btn" id="closeV">Close</button></div><div class="small" id="copied"></div>
        ${draft?'':`<p class="small" style="margin-top:14px">New videos every week — follow on <a href="https://www.tiktok.com/@fewerlines.com" target="_blank" rel="noopener" aria-label="Fewer Lines on TikTok (opens in a new tab)">TikTok</a> · <a href="https://www.youtube.com/@FewerLinesDaily" target="_blank" rel="noopener" aria-label="Fewer Lines on YouTube (opens in a new tab)">YouTube</a> · <a href="https://x.com/Fewerlinesdaily" target="_blank" rel="noopener" aria-label="Fewer Lines on X (opens in a new tab)">X</a></p>`}`;
     $('share').textContent=shareText();
@@ -801,7 +807,7 @@ if(!welcomed)showRules();
 /* ---------- start ---------- */
 $('pCat').textContent='Opening today’s word…';
 loadAll().then(route);
-loadBonus().then(()=>{renderBonusCard();if(location.hash==='#pop')renderPop()});
+loadBonus().then(()=>{renderBonusCard();if(location.hash==='#pop')route();else if(location.hash==='#popall')renderPop()});
 $('popMake').onclick=()=>{$('mBonus').checked=true;check()};
 }
 </script>
