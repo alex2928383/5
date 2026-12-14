@@ -188,6 +188,16 @@ footer{max-width:700px;margin:0 auto;padding-top:20px;border-top:1px solid #e5e7
 .rules li::before{content:counter(r,upper-roman)".";color:var(--muted);font-size:.9rem}
 .rules .ex{font-style:italic;color:var(--muted);font-size:.9rem;text-align:center;margin:0 0 24px}
 .rules .go{text-align:center}
+.rules .briefrule{display:none;text-align:center;font-size:1.02rem;line-height:1.6;margin:0 0 26px}
+.rules.brief ol,.rules.brief .ex{display:none}
+.rules.brief .briefrule{display:block}
+@media(max-width:700px) and (max-height:780px){
+ .threshold{display:none}
+ h1{font-size:2.1rem;margin-bottom:4px}
+ .subtitle{margin-bottom:8px}
+ .howlink{margin:0 auto 4px}
+ body{padding-top:16px}
+}
 .veil{position:fixed;inset:0;background:rgba(255,255,255,.97);display:none;align-items:center;justify-content:center;padding:20px;z-index:20;opacity:0;transition:opacity .6s ease;overflow-y:auto}
 .veil.on{display:flex}.veil.show{opacity:1}
 .box{max-width:440px;width:100%;text-align:center;line-height:1.85;margin:auto}
@@ -359,6 +369,7 @@ main:focus{outline:none}
   <div class="box rules">
     <p class="welcome" id="rulesTitle">Welcome to <strong>FEWER LINES</strong>.<br>
     <span style="font-size:.95rem;color:#444">A stranger has chosen one word and described it in five lines, each a little less guarded than the last.</span></p>
+    <p class="briefrule">Guess the word in as few lines as you can. You have three guesses, and every line gives a little more away.</p>
     <ol>
       <li><span>You begin with the first line. Guess the word whenever you think you know it.</span></li>
       <li><span>You have <strong>three guesses</strong>. <em>Next clue</em> reveals another line for free, but every wrong guess uses one up. Guess early if you dare. Spelling slips don’t count.</span></li>
@@ -796,18 +807,28 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
 
 /* ---------- rules pop-up ---------- */
 const rulesV=$('rulesVeil');
-const showRules=()=>{rulesV.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>rulesV.classList.add('show')));setTimeout(()=>$('rulesEnter').focus(),300)};
-const hideRules=()=>{rulesV.classList.remove('show');setTimeout(()=>rulesV.classList.remove('on'),600);try{localStorage.setItem('fewerlines_welcomed','1')}catch(_){}};
+const showRules=(brief)=>{const bx=rulesV.querySelector('.rules');bx.classList.toggle('brief',brief===true);$('rulesEnter').textContent=brief===true?'Play today’s word':'enter';rulesV.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>rulesV.classList.add('show')));setTimeout(()=>$('rulesEnter').focus(),300)};
+/* On a phone, bring line I and the guess box onto the screen if they sit below it */
+function scrollToGame(){
+  const g=$('gIn'),sec=$('v-play');if(!g||!sec||!sec.classList.contains('on'))return;
+  const el=g.closest('.guess')||g;
+  const bar=document.getElementById('flConsent'),bottom=innerHeight-(bar?bar.offsetHeight+20:8);
+  const r=el.getBoundingClientRect();if(r.top>=0&&r.bottom<=bottom)return;
+  /* move up just enough that the whole guess area (box and button) sits above the bottom edge or the cookie banner */
+  window.scrollTo({top:Math.max(0,scrollY+r.bottom-bottom),behavior:'smooth'});
+}
+window.addEventListener('fl-consent-shown',()=>setTimeout(scrollToGame,50));
+const hideRules=()=>{rulesV.classList.remove('show');setTimeout(()=>{rulesV.classList.remove('on');scrollToGame()},600);try{localStorage.setItem('fewerlines_welcomed','1')}catch(_){}};
 $('rulesEnter').onclick=hideRules;
-$('howBtn').onclick=showRules;
+$('howBtn').onclick=()=>showRules(false);
 rulesV.addEventListener('click',e=>{if(e.target===rulesV)hideRules()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&rulesV.classList.contains('on'))hideRules()});
 let welcomed=false;try{welcomed=!!localStorage.getItem('fewerlines_welcomed')}catch(_){}
-if(!welcomed)showRules();
+if(!welcomed)showRules(true);
 
 /* ---------- start ---------- */
 $('pCat').textContent='Opening today’s word…';
-loadAll().then(route);
+loadAll().then(()=>{route();if(welcomed)setTimeout(scrollToGame,300)});
 loadBonus().then(()=>{renderBonusCard();if(location.hash==='#pop')route();else if(location.hash==='#popall')renderPop()});
 $('popMake').onclick=()=>{$('mBonus').checked=true;check()};
 }

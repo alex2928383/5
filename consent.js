@@ -24,7 +24,7 @@
     });
   }
 
-  function hideBar() { var b = document.getElementById('flConsent'); if (b) b.remove(); }
+  function hideBar() { var b = document.getElementById('flConsent'); if (b) { b.remove(); document.body.style.paddingBottom = ''; }; }
 
   function choose(yes) {
     put(yes ? 'yes' : 'no'); hideBar();
@@ -41,10 +41,13 @@
     b.id = 'flConsent'; b.setAttribute('aria-label', 'Cookie choice');
     b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:60;max-width:560px;margin:0 auto;' +
       'background:#fff;color:#0a0a0a;border:1px solid #0a0a0a;box-shadow:0 10px 30px rgba(0,0,0,.14);' +
-      'padding:16px 18px;font:15px/1.5 "Times New Roman",Times,serif;display:flex;gap:12px 16px;flex-wrap:wrap;align-items:center';
+      (innerWidth < 700 ? 'padding:10px 12px;font:14px/1.45 "Times New Roman",Times,serif;' : 'padding:16px 18px;font:15px/1.5 "Times New Roman",Times,serif;') +
+      'display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center';
     b.innerHTML =
-      '<p style="margin:0;flex:1 1 260px">May we count your visit with Google Analytics? It uses cookies to tell us how many people come and from where. ' +
-      'No ads, ever. <a href="cookies.html" style="color:inherit">Cookie Policy</a></p>' +
+      (innerWidth < 700
+        ? '<p style="margin:0;flex:1 1 260px">May we count your visit with Google Analytics? No ads, ever. <a href="cookies.html" style="color:inherit">Cookie Policy</a></p>'
+        : '<p style="margin:0;flex:1 1 260px">May we count your visit with Google Analytics? It uses cookies to tell us how many people come and from where. ' +
+          'No ads, ever. <a href="cookies.html" style="color:inherit">Cookie Policy</a></p>') +
       '<span style="display:flex;gap:8px">' +
       '<button type="button" data-c="no" style="min-height:44px;padding:8px 16px;border:1px solid #0a0a0a;background:#fff;color:#0a0a0a;font:inherit;font-size:.75rem;letter-spacing:2px;text-transform:uppercase;cursor:pointer">No thanks</button>' +
       '<button type="button" data-c="yes" style="min-height:44px;padding:8px 16px;border:1px solid #0a0a0a;background:#0a0a0a;color:#fff;font:inherit;font-size:.75rem;letter-spacing:2px;text-transform:uppercase;cursor:pointer">Allow</button></span>';
@@ -52,6 +55,9 @@
       var t = e.target.closest('[data-c]'); if (t) choose(t.getAttribute('data-c') === 'yes');
     });
     document.body.appendChild(b);
+    // let the page make room, so the banner never sits on top of the game
+    document.body.style.paddingBottom = (b.offsetHeight + 24) + 'px';
+    try { window.dispatchEvent(new Event('fl-consent-shown')); } catch (_) {}
   }
 
   // keep other open tabs in step when the choice changes
