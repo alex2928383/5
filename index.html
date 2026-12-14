@@ -77,6 +77,8 @@ h2{font-size:1.6rem;font-weight:400;margin:6px 0 4px;text-wrap:balance}
 .draft a{color:inherit}
 /* clues */
 .pattern{text-align:center;letter-spacing:.5em;font-size:1.3rem;margin:4px 0 30px;padding-left:.5em;overflow-wrap:anywhere}
+.pattern .w{white-space:nowrap}
+.pattern .wgap{display:inline-block;width:1.6em}
 .pattern small{display:block;letter-spacing:1px;font-size:.7rem;text-transform:uppercase;color:var(--muted);padding:0}
 ol.clues{list-style:none;padding:0;margin:0;counter-reset:c}
 .clue{display:grid;grid-template-columns:2.4em 1fr;gap:6px;padding:14px 0;border-bottom:1px solid var(--line);line-height:1.7;counter-increment:c}
@@ -575,8 +577,9 @@ function start(p){
 }
 function patternHTML(){
   const pat=G.p.pattern||G.p.answer.replace(/[^ ]/g,'_');
-  const shown=G.over&&G.answer?G.answer.split('').join(' '):pat.split('').map(c=>c===' '?' ':'_').join(' ');
-  return esc(shown)+`<small>${G.p.letters||norm(G.answer||'').length} letters${G.p.kind==='bonus'&&G.p.hint?' · '+esc(G.p.hint):''}</small>`;
+  const src=G.over&&G.answer?G.answer:pat.replace(/[^ ]/g,'_');
+  const shown=src.split(' ').map(w=>'<span class="w">'+esc(w.split('').join(' '))+'</span>').join('<span class="wgap"> </span>');
+  return shown+`<small>${G.p.letters||norm(G.answer||'').length} letters${G.p.kind==='bonus'&&G.p.hint?' · '+esc(G.p.hint):''}</small>`;
 }
 function render(fresh){
   $('pattern').innerHTML=patternHTML();
