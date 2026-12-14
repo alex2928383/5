@@ -175,6 +175,8 @@ const ROMAN=['I','II','III','IV','V'];
 let pass='';try{pass=sessionStorage.getItem('fl_desk')||''}catch(_){}
 let data=null,nextDay='';
 
+/* this browser belongs to the owner: the public pages won't send visitor pings from it */
+try{localStorage.setItem('fl_owner','1')}catch(_){}
 async function rpc(name,body){
   const r=await fetch(`${API}/rest/v1/rpc/${name}`,{method:'POST',headers:H,body:JSON.stringify(body)});
   const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(_){}

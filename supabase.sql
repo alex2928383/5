@@ -596,3 +596,12 @@ grant  execute on function public.get_mailbox()   to anon, authenticated;
 -- all bonus rounds moved to #popall.
 -- UPDATE 14 (Dec 13): admin_overview's 'bonus' rows also carry first_clue and letter_count, for the
 -- desk's "Write today's Pop culture post" (X) button. Line I only, never the answer.
+
+-- UPDATE 15 (Dec 13): phone ping per new visitor per day (migrations visitor_pings, visitor_pings_cleanup)
+--   * table visit_pings(ip_hash, day): the scrambled network code and the day, nothing else;
+--     cleared by cron 'fewerlines-visit-cleanup' at 00:05 Chicago and on each new day.
+--   * hello(p_src, p_view): 30 calls an hour per visitor; first call of the day sends
+--     "Someone is on Fewer Lines" through push_owner, only while pushes in the last hour < 10,
+--     so new-puzzle and passphrase alerts always have room.
+--   * Site sends one hello per browser per day; browsers that opened admin.html are marked
+--     fl_owner and never send it. Privacy policy notes the daily visitor count.

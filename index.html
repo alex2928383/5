@@ -831,6 +831,28 @@ $('pCat').textContent='Opening today’s word…';
 loadAll().then(()=>{route();if(welcomed)setTimeout(scrollToGame,300)});
 loadBonus().then(()=>{renderBonusCard();if(location.hash==='#pop')route();else if(location.hash==='#popall')renderPop()});
 $('popMake').onclick=()=>{$('mBonus').checked=true;check()};
+/* One phone ping to the owner per visitor per day, with where they came from (skipped on the owner's own browsers) */
+(function(){
+  try{
+    if(localStorage.getItem('fl_owner')==='1')return;
+    const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'});
+    if(localStorage.getItem('fl_hello')===today)return;
+    localStorage.setItem('fl_hello',today);
+  }catch(_){}
+  const ua=navigator.userAgent;let src='';
+  try{src=new URLSearchParams(location.search).get('utm_source')||''}catch(_){}
+  if(!src){
+    if(/musical_ly|BytedanceWebview|TikTok/i.test(ua))src='the TikTok app';
+    else if(/Instagram/i.test(ua))src='the Instagram app';
+    else if(/FBAN|FBAV/.test(ua))src='the Facebook app';
+    else{try{const h=document.referrer?new URL(document.referrer).hostname.replace(/^www\./,''):'';if(h&&h!==location.hostname)src=h}catch(_){}}
+  }
+  const names={'tiktok.com':'TikTok','tiktok':'TikTok','letterunsaid.com':'Unsaid','unsaid':'Unsaid','t.co':'X','x.com':'X','twitter.com':'X','google.com':'Google','bing.com':'Bing',
+    'youtube.com':'YouTube','m.youtube.com':'YouTube','youtube':'YouTube','reddit.com':'Reddit','reddit':'Reddit','newsletter':'the weekly email','chatgpt.com':'ChatGPT','perplexity.ai':'Perplexity'};
+  src=names[src.toLowerCase()]||src;
+  const view=(location.hash||'#today').slice(1)||'today';
+  setTimeout(()=>{rpc('hello',{p_src:src||null,p_view:view}).catch(()=>{})},1500);
+})();
 }
 </script>
 <script src="consent.js"></script>
