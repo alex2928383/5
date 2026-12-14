@@ -183,6 +183,12 @@ table.words td.n,table.words th.n{text-align:right;font-variant-numeric:tabular-
     <div class="row" role="group" aria-label="Which letters"><button class="btn dark" type="button" data-uview="reported">Reported</button><button class="btn" type="button" data-uview="hidden">Hidden</button><button class="btn" type="button" data-uview="recent">Recent</button></div>
     <div id="uList"></div>
 
+    <h2 id="ujoin" style="margin-top:34px">Updates list</h2>
+    <p class="secnote">People who signed up at the bottom of letterunsaid.com. Write from unsaidletters1@gmail.com and put everyone in Bcc, so nobody sees anyone else’s address. Every email needs a line saying how to leave: letterunsaid.com/privacy.html#unsub. Never quote a letter in an email; letters name real people.</p>
+    <p class="meta" id="uJoinCount">Opening…</p>
+    <div class="row"><button class="btn dark" type="button" id="uJoinGmail" disabled>Open in Gmail (everyone in Bcc)</button><button class="btn" type="button" id="uJoinCopy" disabled>Copy addresses</button></div>
+    <p class="meta" id="uJoinNote" aria-live="polite"></p>
+
     </div>
   </div>
   </main>
@@ -531,7 +537,21 @@ async function loadUnsaid(view){
         ${!l.hidden&&l.report_count>0?'<button class="btn" type="button" data-uhide="clear">It’s fine, clear reports</button>':''}</div></div>`).join('')
     :`<p class="empty">${uView==='reported'?'Nothing reported. All quiet.':uView==='hidden'?'No hidden letters.':'No letters yet.'}</p>`;
   uFirst=false;
+  loadUJoin();
 }
+const U_FROM='unsaidletters1@gmail.com';let uEmails=[];
+async function loadUJoin(){
+  let o;try{o=await urpc('admin_subscribers',{p_key:pass})}catch(e){$('uJoinCount').textContent=e.message;return}
+  uEmails=(o&&o.emails)||[];const n=o.count||0;
+  $('uJoinCount').textContent=`${n} ${n===1?'person':'people'} on the list`+(o.left?` · ${o.left} left`:'');
+  $('uJoinGmail').disabled=$('uJoinCopy').disabled=!n;
+}
+$('uJoinCopy').onclick=async()=>{try{await navigator.clipboard.writeText(uEmails.join(', '));$('uJoinNote').textContent=`Copied ${uEmails.length} addresses. Paste them into Bcc.`}catch(_){$('uJoinNote').textContent='Copying isn’t allowed here.'}};
+$('uJoinGmail').onclick=()=>{
+  const body='\n\n\u2014\nYou\u2019re getting this because you asked for updates from Unsaid. To leave the list: https://letterunsaid.com/privacy.html#unsub';
+  window.open(`https://mail.google.com/mail/?authuser=${encodeURIComponent(U_FROM)}&view=cm&fs=1&to=${encodeURIComponent(U_FROM)}&bcc=${encodeURIComponent(uEmails.join(','))}&su=${encodeURIComponent('A note from Unsaid')}&body=${encodeURIComponent(body)}`,'_blank','noopener');
+  $('uJoinNote').textContent='Gmail opened with everyone in Bcc and the leave-the-list line at the bottom.';
+};
 document.querySelectorAll('[data-uview]').forEach(b=>b.onclick=()=>loadUnsaid(b.dataset.uview));
 $('uList').addEventListener('click',async e=>{
   const card=e.target.closest('.uletter');if(!card)return;
