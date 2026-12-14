@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://fewerlines.com; connect-src 'self' https://njnbprptgvfegakbyjws.supabase.co; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://fewerlines.com; connect-src 'self' https://njnbprptgvfegakbyjws.supabase.co https://bwmvraswkesolsaybokv.supabase.co; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -68,6 +68,11 @@ th{font-weight:400;font-size:.68rem;letter-spacing:1px;text-transform:uppercase;
 td{padding:10px 6px;border-bottom:1px solid #eee;vertical-align:top}
 td.n{white-space:nowrap}
 .empty{font-style:italic;color:var(--muted);padding:10px 0 30px}
+.uletter{border:1px solid var(--line);padding:18px 20px;margin:14px 0}
+.uletter.ishidden{background:#f6f6f6}
+.uhead{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;font-size:.75rem;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.ubody{white-space:pre-line;margin:10px 0 12px;max-height:9.6em;overflow:hidden;line-height:1.6}
+.uletter.open .ubody{max-height:none}
 .top{display:flex;justify-content:flex-end;margin-bottom:10px}
 .hidden{display:none}
 @media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.letter{padding:24px 20px}.gate{padding:30px 22px}.gate form{flex-wrap:wrap}
@@ -137,6 +142,12 @@ table.words td.n,table.words th.n{text-align:right;font-variant-numeric:tabular-
     <div class="row"><button class="btn dark" id="xPrep" type="button">Write today’s X post</button><button class="btn dark" id="xPopPrep" type="button">Write today’s Pop culture post</button></div>
     <div id="xBox"></div>
 
+    <h2 id="unsaid" style="margin-top:44px">Unsaid letters</h2>
+    <p class="secnote">Letters on letterunsaid.com. A letter reported by three different people hides itself until you look, and hidden letters never show in the mailbox. Your phone gets an alert for every new report. Letters name real people: read them here, never share them.</p>
+    <p class="meta" id="uCounts"></p>
+    <div class="row" role="group" aria-label="Which letters"><button class="btn dark" type="button" data-uview="reported">Reported</button><button class="btn" type="button" data-uview="hidden">Hidden</button><button class="btn" type="button" data-uview="recent">Recent</button></div>
+    <div id="uList"></div>
+
     <h2 id="weeklyH" style="margin-top:44px">Weekly email</h2>
     <p class="secnote">“The week’s words”: the first line of each of the last seven words, so subscribers can play them in Past words. It goes to everyone on the updates list, in Bcc, so nobody sees anyone else’s address. Your phone gets a nudge on Sunday mornings if it hasn’t gone out that week.</p>
     <p class="meta" id="weeklyStatus" role="status" aria-live="polite"></p>
@@ -196,7 +207,7 @@ const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);r
 async function load(){
   const o=await rpc('admin_overview',{p_key:pass});
   if(!o||o.error)throw new Error(o&&o.error||'Could not open the desk.');
-  data=o;nextDay=o.next_free_day;render();weeklyStatus();
+  data=o;nextDay=o.next_free_day;render();weeklyStatus();loadUnsaid();
 }
 function render(){
   const o=data;
@@ -465,6 +476,43 @@ $('xPrep').onclick=async()=>{
   const variants=t.source==='community'?['maker','plain']:['plain'];
   showXPosts(variants.map(v=>xPost(t,v)));
 };
+
+/* ---------- Unsaid letters: reports and hiding (Unsaid's own database, same passphrase) ---------- */
+const UAPI='https://bwmvraswkesolsaybokv.supabase.co',UKEY='sb_publishable_8ROrfyQn3NkpS9Fqvvx80A_QYWVtuCS';
+async function urpc(name,body){
+  const r=await fetch(UAPI+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:UKEY,Authorization:'Bearer '+UKEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(_){}
+  if(!r.ok)throw new Error((j&&j.message)||'Unsaid could not be reached.');return j;
+}
+let uView='reported',uFirst=true;
+const manila=x=>new Date(x).toLocaleString('en-US',{timeZone:'Asia/Manila',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+async function loadUnsaid(view){
+  if(view)uView=view;
+  document.querySelectorAll('[data-uview]').forEach(b=>b.classList.toggle('dark',b.dataset.uview===uView));
+  const list=$('uList');list.innerHTML='<p class="meta">Opening Unsaid…</p>';
+  let o;try{o=await urpc('admin_letters',{p_key:pass,p_view:uView,p_limit:60})}catch(e){list.innerHTML=`<p>${esc(e.message)}</p>`;return}
+  if(!o||o.error){list.innerHTML=`<p>${esc(o&&o.error||'Unsaid could not be reached.')}</p>`;return}
+  const c=o.counts;
+  $('uCounts').textContent=`${c.total} letters · ${c.today} today (Manila) · ${c.searches_24h} name searches in the last 24 hours · ${c.reported} reported · ${c.hidden} hidden`;
+  const L=o.letters||[];
+  list.innerHTML=L.length?L.map(l=>`<div class="uletter${l.hidden?' ishidden':''}" data-uid="${esc(l.id)}">
+      <div class="uhead"><span>To ${esc(l.recipient||'—')} · ${esc(manila(l.created_at))}</span><span>${l.hidden?'<span class="tag on">Hidden</span> ':''}${l.report_count>0?`<span class="tag on">Reported ${esc(l.report_count)}×</span>`:''}</span></div>
+      <div class="ubody">${esc(l.content)}</div>
+      <div class="row">${(l.content||'').length>420?'<button class="btn" type="button" data-umore>Show all</button>':''}
+        ${l.hidden?'<button class="btn" type="button" data-uhide="0">Unhide</button>':'<button class="btn dark" type="button" data-uhide="1">Hide</button>'}
+        ${!l.hidden&&l.report_count>0?'<button class="btn" type="button" data-uhide="clear">It’s fine, clear reports</button>':''}</div></div>`).join('')
+    :`<p class="empty">${uView==='reported'?'Nothing reported. All quiet.':uView==='hidden'?'No hidden letters.':'No letters yet.'}</p>`;
+  if(uFirst&&location.hash==='#unsaid'){uFirst=false;$('unsaid').scrollIntoView({behavior:'smooth'})}
+}
+document.querySelectorAll('[data-uview]').forEach(b=>b.onclick=()=>loadUnsaid(b.dataset.uview));
+$('uList').addEventListener('click',async e=>{
+  const card=e.target.closest('.uletter');if(!card)return;
+  if(e.target.closest('[data-umore]')){card.classList.toggle('open');e.target.textContent=card.classList.contains('open')?'Show less':'Show all';return}
+  const b=e.target.closest('[data-uhide]');if(!b)return;
+  b.disabled=true;
+  try{const r=await urpc('admin_set_hidden',{p_key:pass,p_id:card.dataset.uid,p_hidden:b.dataset.uhide==='1'});if(r&&r.error)throw new Error(r.error);await loadUnsaid()}
+  catch(err){b.disabled=false;b.textContent=err.message}
+});
 
 /* ---------- Weekly email: "The week's words" ---------- */
 const ADDR_KEY='fl_mail_address';

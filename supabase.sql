@@ -605,3 +605,14 @@ grant  execute on function public.get_mailbox()   to anon, authenticated;
 --     so new-puzzle and passphrase alerts always have room.
 --   * Site sends one hello per browser per day; browsers that opened admin.html are marked
 --     fl_owner and never send it. Privacy policy notes the daily visitor count.
+
+-- UNSAID (separate project bwmvraswkesolsaybokv), Dec 13: safety (migration safety_reports_desk)
+--   * letters: hidden, hidden_at, report_count. letter_reports(letter_id, ip_hash, reason, at).
+--   * letters_for(name) returns id too and skips hidden letters.
+--   * report_letter(id, reason): one per visitor per letter, 10 an hour; the first report and
+--     the hiding (at 3 reports) send a phone alert; 3 reports hide the letter.
+--   * letters_guard blocks contact details (phone numbers, emails, @handles), links and slurs.
+--   * unsaid_settings holds a copy of the desk's scrambled passphrase and the phone topic
+--     (values not in this file). If the desk passphrase changes, update both projects.
+--   * admin_letters(key, view, limit) and admin_set_hidden(key, id, hidden) for the
+--     "Unsaid letters" section of this desk (admin.html#unsaid).
