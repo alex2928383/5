@@ -68,6 +68,11 @@ th{font-weight:400;font-size:.68rem;letter-spacing:1px;text-transform:uppercase;
 td{padding:10px 6px;border-bottom:1px solid #eee;vertical-align:top}
 td.n{white-space:nowrap}
 .empty{font-style:italic;color:var(--muted);padding:10px 0 30px}
+.sitetabs{display:flex;gap:0;border-bottom:1px solid var(--ink);margin:6px 0 26px}
+.sitetabs button{flex:1 1 0;min-height:48px;background:#fff;border:1px solid var(--line);border-bottom:none;font:inherit;font-size:.78rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);cursor:pointer;padding:10px 8px}
+.sitetabs button[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sitetabs button:focus-visible{outline:2px dashed var(--ink);outline-offset:2px}
+.badge{display:inline-block;margin-left:8px;min-width:20px;padding:1px 6px;border-radius:10px;background:#8a1c1c;color:#fff;font-size:.7rem;letter-spacing:0}
 .uletter{border:1px solid var(--line);padding:18px 20px;margin:14px 0}
 .uletter.ishidden{background:#f6f6f6}
 .uhead{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;font-size:.75rem;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
@@ -105,7 +110,7 @@ table.words td.n,table.words th.n{text-align:right;font-variant-numeric:tabular-
 <body>
 <div class="wrap">
   <header><h1>FEWER LINES</h1>
-  <div class="sub">The editor’s desk · private</div></header>
+  <div class="sub">The editor’s desk · Fewer Lines and Unsaid Letters · private</div></header>
   <main>
 
   <section id="gateView" class="gate">
@@ -119,7 +124,12 @@ table.words td.n,table.words th.n{text-align:right;font-variant-numeric:tabular-
   </section>
 
   <div id="deskView" class="hidden">
-    <div class="top"><button class="btn" id="refresh">Refresh</button>&nbsp;&nbsp;<button class="btn" id="lock">Lock</button>&nbsp;&nbsp;<a class="btn" href="#stats">The numbers</a></div>
+    <div class="top"><button class="btn" id="refresh">Refresh</button>&nbsp;&nbsp;<button class="btn" id="lock">Lock</button>&nbsp;&nbsp;<a class="btn" href="#stats" id="numbersLink">The numbers</a></div>
+    <div class="sitetabs" role="tablist" aria-label="Which site">
+      <button type="button" role="tab" id="tabBtnFL" aria-controls="tabFL" aria-selected="true">Fewer Lines</button>
+      <button type="button" role="tab" id="tabBtnU" aria-controls="tabU" aria-selected="false" tabindex="-1">Unsaid Letters<span id="uBadge" class="badge hidden"></span></button>
+    </div>
+    <div id="tabFL" role="tabpanel" aria-labelledby="tabBtnFL">
     <div class="figs" id="figs"></div>
     <p class="health" id="health" role="status"></p>
 
@@ -141,12 +151,6 @@ table.words td.n,table.words th.n{text-align:right;font-variant-numeric:tabular-
     <p class="secnote">Today’s first line, ready to post on <a href="https://x.com/Fewerlinesdaily" target="_blank" rel="noopener">@Fewerlinesdaily</a>. It shows only line I, which every player sees first, never the answer. The Pop culture post does the same for the newest bonus round.</p>
     <div class="row"><button class="btn dark" id="xPrep" type="button">Write today’s X post</button><button class="btn dark" id="xPopPrep" type="button">Write today’s Pop culture post</button></div>
     <div id="xBox"></div>
-
-    <h2 id="unsaid" style="margin-top:44px">Unsaid letters</h2>
-    <p class="secnote">Letters on letterunsaid.com. A letter reported by three different people hides itself until you look, and hidden letters never show in the mailbox. Your phone gets an alert for every new report. Letters name real people: read them here, never share them.</p>
-    <p class="meta" id="uCounts"></p>
-    <div class="row" role="group" aria-label="Which letters"><button class="btn dark" type="button" data-uview="reported">Reported</button><button class="btn" type="button" data-uview="hidden">Hidden</button><button class="btn" type="button" data-uview="recent">Recent</button></div>
-    <div id="uList"></div>
 
     <h2 id="weeklyH" style="margin-top:44px">Weekly email</h2>
     <p class="secnote">“The week’s words”: the first line of each of the last seven words, so subscribers can play them in Past words. It goes to everyone on the updates list, in Bcc, so nobody sees anyone else’s address. Your phone gets a nudge on Sunday mornings if it hasn’t gone out that week.</p>
@@ -171,6 +175,15 @@ table.words td.n,table.words th.n{text-align:right;font-variant-numeric:tabular-
       <h3>Puzzle makers and people</h3>
       <div class="tiles small" id="sPeople"></div>
     </section>
+    </div>
+    <div id="tabU" role="tabpanel" aria-labelledby="tabBtnU" hidden>
+    <h2 id="unsaid">Letters</h2>
+    <p class="secnote">Letters on letterunsaid.com. A letter reported by three different people hides itself until you look, and hidden letters never show in the mailbox. Your phone gets an alert for every new report. Letters name real people: read them here, never share them.</p>
+    <p class="meta" id="uCounts"></p>
+    <div class="row" role="group" aria-label="Which letters"><button class="btn dark" type="button" data-uview="reported">Reported</button><button class="btn" type="button" data-uview="hidden">Hidden</button><button class="btn" type="button" data-uview="recent">Recent</button></div>
+    <div id="uList"></div>
+
+    </div>
   </div>
   </main>
 </div>
@@ -477,6 +490,20 @@ $('xPrep').onclick=async()=>{
   showXPosts(variants.map(v=>xPost(t,v)));
 };
 
+/* ---------- Two sites, two tabs ---------- */
+const TABS={fl:['tabBtnFL','tabFL'],u:['tabBtnU','tabU']};
+function showTab(which,focus,noLoad){
+  Object.entries(TABS).forEach(([k,[b,pnl]])=>{const on=k===which;$(b).setAttribute('aria-selected',on);$(b).tabIndex=on?0:-1;$(pnl).hidden=!on});
+  try{localStorage.setItem('fl_desk_tab',which)}catch(_){}
+  if(focus)$(TABS[which][0]).focus();
+  if(which==='u'&&pass&&!noLoad)loadUnsaid();
+}
+$('tabBtnFL').onclick=()=>{showTab('fl');if(location.hash==='#unsaid')history.replaceState(null,'',location.pathname)};
+$('tabBtnU').onclick=()=>{showTab('u');history.replaceState(null,'',location.pathname+'#unsaid')};
+document.querySelector('.sitetabs').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();showTab($('tabBtnFL').getAttribute('aria-selected')==='true'?'u':'fl',true)}});
+$('numbersLink').addEventListener('click',()=>showTab('fl'));
+(function(){let t='fl';try{t=localStorage.getItem('fl_desk_tab')||'fl'}catch(_){}if(location.hash==='#unsaid')t='u';if(location.hash==='#stats')t='fl';showTab(t,false,true)})();
+
 /* ---------- Unsaid letters: reports and hiding (Unsaid's own database, same passphrase) ---------- */
 const UAPI='https://bwmvraswkesolsaybokv.supabase.co',UKEY='sb_publishable_8ROrfyQn3NkpS9Fqvvx80A_QYWVtuCS';
 async function urpc(name,body){
@@ -492,7 +519,8 @@ async function loadUnsaid(view){
   const list=$('uList');list.innerHTML='<p class="meta">Opening Unsaid…</p>';
   let o;try{o=await urpc('admin_letters',{p_key:pass,p_view:uView,p_limit:60})}catch(e){list.innerHTML=`<p>${esc(e.message)}</p>`;return}
   if(!o||o.error){list.innerHTML=`<p>${esc(o&&o.error||'Unsaid could not be reached.')}</p>`;return}
-  const c=o.counts;
+  const c=o.counts;const need=(c.reported||0);
+  $('uBadge').textContent=need;$('uBadge').classList.toggle('hidden',!need);$('uBadge').setAttribute('aria-label',need+' reported');
   $('uCounts').textContent=`${c.total} letters · ${c.today} today (Manila) · ${c.searches_24h} name searches in the last 24 hours · ${c.reported} reported · ${c.hidden} hidden`;
   const L=o.letters||[];
   list.innerHTML=L.length?L.map(l=>`<div class="uletter${l.hidden?' ishidden':''}" data-uid="${esc(l.id)}">
@@ -502,7 +530,7 @@ async function loadUnsaid(view){
         ${l.hidden?'<button class="btn" type="button" data-uhide="0">Unhide</button>':'<button class="btn dark" type="button" data-uhide="1">Hide</button>'}
         ${!l.hidden&&l.report_count>0?'<button class="btn" type="button" data-uhide="clear">It’s fine, clear reports</button>':''}</div></div>`).join('')
     :`<p class="empty">${uView==='reported'?'Nothing reported. All quiet.':uView==='hidden'?'No hidden letters.':'No letters yet.'}</p>`;
-  if(uFirst&&location.hash==='#unsaid'){uFirst=false;$('unsaid').scrollIntoView({behavior:'smooth'})}
+  uFirst=false;
 }
 document.querySelectorAll('[data-uview]').forEach(b=>b.onclick=()=>loadUnsaid(b.dataset.uview));
 $('uList').addEventListener('click',async e=>{
