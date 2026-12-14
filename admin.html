@@ -180,7 +180,7 @@ table.words td.n,table.words th.n{text-align:right;font-variant-numeric:tabular-
     <h2 id="unsaid">Letters</h2>
     <p class="secnote">Letters on letterunsaid.com. A letter reported by three different people hides itself until you look, and hidden letters never show in the mailbox. Your phone gets an alert for every new report. Letters name real people: read them here, never share them.</p>
     <p class="meta" id="uCounts"></p>
-    <div class="row" role="group" aria-label="Which letters"><button class="btn dark" type="button" data-uview="reported">Reported</button><button class="btn" type="button" data-uview="hidden">Hidden</button><button class="btn" type="button" data-uview="recent">Recent</button><button class="btn" type="button" data-uview="unsorted">Not on a shelf</button></div>
+    <div class="row" role="group" aria-label="Which letters"><button class="btn dark" type="button" data-uview="reported">Reported</button><button class="btn" type="button" data-uview="hidden">Hidden</button><button class="btn" type="button" data-uview="recent">Recent</button><button class="btn" type="button" data-uview="unsorted">Not on a shelf</button><button class="btn" type="button" data-uview="private">Private links</button></div>
     <div id="uList"></div>
 
     <h2 id="ujoin" style="margin-top:34px">Updates list</h2>
@@ -528,16 +528,16 @@ async function loadUnsaid(view){
   if(!o||o.error){list.innerHTML=`<p>${esc(o&&o.error||'Unsaid could not be reached.')}</p>`;return}
   const c=o.counts;const need=(c.reported||0);
   $('uBadge').textContent=need;$('uBadge').classList.toggle('hidden',!need);$('uBadge').setAttribute('aria-label',need+' reported');
-  $('uCounts').textContent=`${c.total} letters · ${c.today} today (Manila) · ${c.searches_24h} name searches in the last 24 hours · ${c.reads_24h||0} letters read on the shelves and ${c.felt_24h||0} “I felt this” in the last 24 hours · ${c.reported} reported · ${c.hidden} hidden`;
+  $('uCounts').textContent=`${c.total} letters · ${c.today} today (Manila) · ${c.searches_24h} name searches in the last 24 hours · ${c.reads_24h||0} letters read on the shelves and ${c.felt_24h||0} “I felt this” in the last 24 hours · ${c.private||0} sent by private link · ${c.reported} reported · ${c.hidden} hidden`;
   const L=o.letters||[];
   list.innerHTML=L.length?L.map(l=>`<div class="uletter${l.hidden?' ishidden':''}" data-uid="${esc(l.id)}">
-      <div class="uhead"><span>To ${esc(l.recipient||'—')} · ${esc(manila(l.created_at))}</span><span>${l.hidden?'<span class="tag on">Hidden</span> ':''}${l.report_count>0?`<span class="tag on">Reported ${esc(l.report_count)}×</span>`:''}${l.felt>0?` <span class="tag">Felt ${esc(l.felt)}×</span>`:''}</span></div>
+      <div class="uhead"><span>To ${esc(l.recipient||'—')} · ${esc(manila(l.created_at))}</span><span>${l.hidden?'<span class="tag on">Hidden</span> ':''}${l.report_count>0?`<span class="tag on">Reported ${esc(l.report_count)}×</span>`:''}${l.felt>0?` <span class="tag">Felt ${esc(l.felt)}×</span>`:''}${l.private?` <span class="tag">Private link${l.open_mode==='once'?', read once':l.open_mode==='date'?', dated':''}${l.opened_at?', opened':', not opened yet'}</span>`:''}</span></div>
       <div class="ubody">${esc(l.content)}</div>
       <div class="row">${(l.content||'').length>420?'<button class="btn" type="button" data-umore>Show all</button>':''}
         ${l.hidden?'<button class="btn" type="button" data-uhide="0">Unhide</button>':'<button class="btn dark" type="button" data-uhide="1">Hide</button>'}
         ${!l.hidden&&l.report_count>0?'<button class="btn" type="button" data-uhide="clear">It’s fine, clear reports</button>':''}
-        <label class="meta" style="display:inline-flex;align-items:center;gap:6px">Shelf <select data-ushelf>${USHELVES.map(([v,n])=>`<option value="${v}"${(l.feeling||'')===v?' selected':''}>${n}</option>`).join('')}</select></label></div></div>`).join('')
-    :`<p class="empty">${uView==='reported'?'Nothing reported. All quiet.':uView==='hidden'?'No hidden letters.':uView==='unsorted'?'Every letter is on a shelf.':'No letters yet.'}</p>`;
+        ${l.private?'':`<label class="meta" style="display:inline-flex;align-items:center;gap:6px">Shelf <select data-ushelf>${USHELVES.map(([v,n])=>`<option value="${v}"${(l.feeling||'')===v?' selected':''}>${n}</option>`).join('')}</select></label>`}</div></div>`).join('')
+    :`<p class="empty">${uView==='reported'?'Nothing reported. All quiet.':uView==='hidden'?'No hidden letters.':uView==='unsorted'?'Every letter is on a shelf.':uView==='private'?'No private letters yet.':'No letters yet.'}</p>`;
   uFirst=false;
   loadUJoin();
 }
