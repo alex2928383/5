@@ -206,7 +206,7 @@ footer{max-width:700px;margin:0 auto;padding-top:20px;border-top:1px solid #e5e7
 .box p{margin:0 0 14px}.soft{font-size:.88rem;color:#777}
 .caret{display:inline-block;width:6px;border-right:1px solid #444;animation:blink 1.1s steps(2,start) infinite}
 @keyframes blink{50%{opacity:0}}
-#after{opacity:0;transition:opacity 1.2s ease}
+#after{opacity:0;transition:opacity .5s ease}
 .share{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1rem;letter-spacing:2px;line-height:1.5;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:16px 0}
 .react{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0 16px}
 .react button{background:#fff;border:1px solid var(--line);font:inherit;font-style:italic;font-size:.92rem;padding:8px 16px;min-height:44px;cursor:pointer;color:var(--ink)}
@@ -639,11 +639,12 @@ $('guessForm').addEventListener('submit',async e=>{
 
 function typeText(el,text,speed,done){let i=0;el.textContent='';if(!text){done&&done();return}const t=setInterval(()=>{el.textContent+=text.charAt(i++);if(i>=text.length){clearInterval(t);done&&done()}},speed)}
 function openVeil(lines,afterFn){
-  const v=$('veil');['l1','l2','l3'].forEach(id=>$(id).textContent='');
+  const v=$('veil');['l1','l2','l3'].forEach(id=>{$(id).textContent='';$(id).parentNode.style.display=lines?'':'none'});
   $('caret').style.display='';$('after').style.opacity='0';$('after').innerHTML='';
   lastFocus=document.activeElement;
   v.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.add('show')));
   v.setAttribute('tabindex','-1');setTimeout(()=>v.focus(),50);
+  if(!lines){afterFn();requestAnimationFrame(()=>{$('after').style.opacity='1'});setTimeout(()=>{const fb=$('after').querySelector('button,a,input');if(fb&&v.contains(document.activeElement))fb.focus()},400);return}
   setTimeout(()=>typeText($('l1'),lines[0],30,()=>{$('caret').style.display='none';
     setTimeout(()=>typeText($('l2'),lines[1],30,()=>setTimeout(()=>typeText($('l3'),lines[2],24,()=>{afterFn();$('after').style.opacity='1';const fb=$('after').querySelector('button,a,input');if(fb&&v.contains(document.activeElement))fb.focus()}),300)),350)}),500);
 }
@@ -687,10 +688,10 @@ async function end(){
       draft?'The clues work. Someone else will feel that too.':total<=1?'Whoever comes next has you to beat.':sooner===0?'No one has found it sooner.':`${Math.round(sooner/total*100)}% of readers found it sooner.`,
       crowd]
     :['Some words stay just out of reach.',`It was ${(G.answer||'').toLowerCase()}, all along.`,crowd];
-  openVeil(lines,()=>{
+  openVeil(null,()=>{
     const a=$('after'),max=Math.max(1,...p.dist);
     const canReact=!draft&&!reacted[p.id];
-    a.innerHTML=(G.won?`<p class="gave"><mark class="hl swipe">${esc(p.clues[G.shown-1])}</mark><span>Line ${ROMAN[G.shown-1]} gave it away</span></p>`:'')+(draft?'':`<div class="dist">${p.dist.map((n,i)=>`<div class="drow${i===at-1?' me':''}"><span class="t">${i<5?'Clue '+ROMAN[i]:'Missed'}</span><span class="b"><i style="width:${(n/max*100).toFixed(1)}%"></i></span><span class="n">${n}</span></div>`).join('')}</div>`)+
+    a.innerHTML=(G.won?`<p class="gave"><mark class="hl swipe">${esc(p.clues[G.shown-1])}</mark><span>Line ${ROMAN[G.shown-1]} gave it away</span></p>`:`<p class="gave">It was <b style="font-weight:400;letter-spacing:3px">${esc((G.answer||'').toUpperCase())}</b>.<span>Left unspoken</span></p>`)+(draft?'':`<div class="dist">${p.dist.map((n,i)=>`<div class="drow${i===at-1?' me':''}"><span class="t">${i<5?'Clue '+ROMAN[i]:'Missed'}</span><span class="b"><i style="width:${(n/max*100).toFixed(1)}%"></i></span><span class="n">${n}</span></div>`).join('')}</div>`)+
       (p.kind==='daily'?(()=>{const s2=loadStreak();return `<div class="streakbox"><div><b>${streakNow()}</b><span>Day streak</span></div><div><b>${s2.best||0}</b><span>Best streak</span></div></div>`})():'')+
       `<div class="share" id="share"></div>`+
       (canReact?`<span class="label">Leave a word for ${esc(p.alias)}</span><div class="react">${[['clever','clever'],['fair','fair'],['hard','too hard']].map(([k,t])=>`<button data-r="${k}">${t}</button>`).join('')}</div>`:'')+
