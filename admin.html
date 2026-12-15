@@ -519,7 +519,7 @@ async function urpc(name,body){
 }
 let uView='reported',uFirst=true;
 const USHELVES=[['','Not on a shelf (Anything only)'],['missing','Missing someone'],['love','Love'],['family','Family'],['thanks','Thank you'],['sorry','I’m sorry'],['goodbye','Goodbye']];
-const manila=x=>new Date(x).toLocaleString('en-US',{timeZone:'Asia/Manila',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const manila=x=>new Date(x).toLocaleString('en-US',{timeZone:'Asia/Manila',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' Manila · '+new Date(x).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' your time';
 async function loadUnsaid(view){
   if(view)uView=view;
   document.querySelectorAll('[data-uview]').forEach(b=>b.classList.toggle('dark',b.dataset.uview===uView));
