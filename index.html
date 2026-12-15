@@ -251,6 +251,15 @@ main:focus{outline:none}
  .msg:not(:empty){border:1px solid var(--line);padding:10px 12px;font-size:.95rem}
  .tries{font-size:.95rem;letter-spacing:0}
 }
+/* the highlighter: the line that gave it away (and FEWER in the masthead) */
+.hl{color:#0a0a0a;background:linear-gradient(100deg,rgba(255,225,77,0) .6%,#FFE14D 2.4%,#FFE14D 96%,rgba(255,225,77,0) 99%) no-repeat 0 0/100% 100%;border-radius:.5em .25em .45em .2em;padding:.04em .18em;margin:0 -.1em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+h1 .hl{padding:0 .12em 0 .2em;margin:0 0 0 -.2em}
+.hl.swipe{animation:hlswipe .9s ease-out both}
+@keyframes hlswipe{from{background-size:0 100%}to{background-size:100% 100%}}
+.gave{margin:0 auto 18px;max-width:380px;font-size:1.15rem;line-height:1.55}
+.gave span{display:block;font-size:.72rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-top:8px}
+@media(prefers-reduced-motion:reduce){.hl.swipe{animation:none}}
+.share{text-align:left;width:max-content;max-width:100%;margin-left:auto;margin-right:auto;letter-spacing:1px;padding:12px 18px}
 </style>
 <link rel="stylesheet" href="theme.css">
 </head>
@@ -261,7 +270,7 @@ main:focus{outline:none}
 <div class="wrap">
   <header class="mast">
   <div class="from">From the creator of <a class="unsaid" href="https://letterunsaid.com">Unsaid Letters</a></div>
-  <h1>FEWER LINES</h1>
+  <h1><span class="hl">FEWER</span> LINES</h1>
   <div class="subtitle">One word, described by a stranger</div>
   <div class="threshold">The fewer lines you need, the closer you were. Every line gives a little more away.</div>
   <button class="howlink" id="howBtn" type="button">How to play</button>
@@ -586,7 +595,7 @@ function render(fresh){
   $('clues').innerHTML=G.p.clues.map((c,i)=>{
     const vis=i<G.shown||G.over;
     const misses=G.log[i].filter(x=>x.t==='miss').map(x=>`<s>${esc(x.g)}</s>`).join(', ');
-    return `<li class="clue${vis?'':' hidden'}${!fresh&&i===G.shown-1&&!G.over&&G.justRevealed?' new':''}"><div>${vis?esc(c):'still unwritten…'}${misses?`<span class="miss">${misses}</span>`:''}</div></li>`;
+    return `<li class="clue${vis?'':' hidden'}${!fresh&&i===G.shown-1&&!G.over&&G.justRevealed?' new':''}"><div>${vis?(G.won&&i===G.shown-1?`<mark class="hl swipe">${esc(c)}</mark>`:esc(c)):'still unwritten…'}${misses?`<span class="miss">${misses}</span>`:''}</div></li>`;
   }).join('')+(()=>{const left=G.over?0:5-G.shown;return left>0?`<li class="more" aria-hidden="true"><span>${'○ '.repeat(left).trim()}</span> ${left} more ${left===1?'line':'lines'} to go</li>`:''})();
   G.justRevealed=false;
   const lock=G.over||G.busy;
@@ -644,15 +653,22 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('veil').classList
 
 function showResult(){
   $('answerBox').innerHTML=G.answer?`<div class="answer"><span>The word was</span><b>${esc(G.answer)}</b></div>`:'';
-  $('pSig').textContent=G.won?'— found on clue '+ROMAN[G.shown-1]:'— left unspoken';
+  $('pSig').textContent=G.won?'— line '+ROMAN[G.shown-1]+' gave it away':'— left unspoken';
 }
 function shareText(){
-  const p=G.p;
-  const st=streakNow();
-  return `FEWER LINES · ${p.kind==='daily'||p.kind==='past'?'No. '+p.number:p.kind==='bonus'?p.theme+' No. '+p.number:'draft'}${G.won?` · ${G.left} ${G.left===1?'guess':'guesses'} to spare`:''}${p.kind==='daily'&&st>1?` · ${st}-day streak`:''}\n`+
-    G.log.slice(0,G.shown).map((l,i)=>ROMAN[i].padEnd(4)+(l.map(x=>x.t==='hit'?'■':x.t==='miss'?'✕':'·').join(' ')||'·')).join('\n')+
+  const p=G.p,st=streakNow();
+  const head=`FEWER LINES · ${p.kind==='daily'||p.kind==='past'?'No. '+p.number:p.kind==='bonus'?p.theme+' No. '+p.number:'draft'}${p.kind==='daily'&&st>1?` · ${st}-day streak`:''}`;
+  const rows=[0,1,2,3,4].map(i=>{
+    if(i>=G.shown)return '·';
+    const miss=G.log[i].filter(x=>x.t==='miss').length;
+    if(G.won&&i===G.shown-1)return '🟨'.repeat(5-i);
+    return '▬'.repeat(5-i)+(miss?' '+'✕'.repeat(miss):'');
+  });
+  return `${head}\n${rows.join('\n')}`+(G.won?'':'\nleft unspoken')+
     (p.kind==='draft'?'':`\n${p.kind==='past'?'Play it: fewerlines.com/#past':p.kind==='bonus'?'Play it: fewerlines.com/#pop':'fewerlines.com'}`);
 }
+/* count Share and Copy taps: only when, how, and which kind of puzzle */
+function countShare(how){const k=G&&G.p&&G.p.kind;if(k==='daily'||k==='past'||k==='bonus')insert('share_taps',{how,kind:k}).catch(()=>{})}
 async function end(){
   const p=G.p,at=G.won?G.shown:6,draft=p.kind==='draft';
   render();$('msg').textContent='';showResult();
@@ -674,14 +690,14 @@ async function end(){
   openVeil(lines,()=>{
     const a=$('after'),max=Math.max(1,...p.dist);
     const canReact=!draft&&!reacted[p.id];
-    a.innerHTML=(draft?'':`<div class="dist">${p.dist.map((n,i)=>`<div class="drow${i===at-1?' me':''}"><span class="t">${i<5?'Clue '+ROMAN[i]:'Missed'}</span><span class="b"><i style="width:${(n/max*100).toFixed(1)}%"></i></span><span class="n">${n}</span></div>`).join('')}</div>`)+
+    a.innerHTML=(G.won?`<p class="gave"><mark class="hl swipe">${esc(p.clues[G.shown-1])}</mark><span>Line ${ROMAN[G.shown-1]} gave it away</span></p>`:'')+(draft?'':`<div class="dist">${p.dist.map((n,i)=>`<div class="drow${i===at-1?' me':''}"><span class="t">${i<5?'Clue '+ROMAN[i]:'Missed'}</span><span class="b"><i style="width:${(n/max*100).toFixed(1)}%"></i></span><span class="n">${n}</span></div>`).join('')}</div>`)+
       (p.kind==='daily'?(()=>{const s2=loadStreak();return `<div class="streakbox"><div><b>${streakNow()}</b><span>Day streak</span></div><div><b>${s2.best||0}</b><span>Best streak</span></div></div>`})():'')+
       `<div class="share" id="share"></div>`+
       (canReact?`<span class="label">Leave a word for ${esc(p.alias)}</span><div class="react">${[['clever','clever'],['fair','fair'],['hard','too hard']].map(([k,t])=>`<button data-r="${k}">${t}</button>`).join('')}</div>`:'')+
       (draft||joined?'':`<form class="join" id="endJoin" autocomplete="off" style="margin:18px auto 14px"><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="head">Hear when something new arrives.</p>
         <div class="joinrow"><label><span class="label">Your email</span><input type="email" id="endEmail" maxlength="254" autocomplete="email" placeholder="you@example.com"></label><button class="btn" type="submit">Keep me posted</button></div>
         <p class="fine" id="endMsg">Never shared. Leave any time.</p></form>`)+
-      `<div class="bar" style="margin-top:4px">${!draft&&navigator.share?'<button class="btn dark" id="shareBtn">Share</button>':''}<button class="btn" id="copy">Copy</button>
+      `<div class="bar" style="margin-top:4px">${!draft&&navigator.share?'<button class="btn dark" id="shareBtn">Share my line</button>':''}<button class="btn" id="copy">Copy</button>
        <a class="btn" href="#make" id="onward">${draft?'Back to writing':'Leave one'}</a>${draft?'':p.kind==='bonus'?'<a class="btn" href="#popall" id="toPast">All bonus rounds</a>':'<a class="btn" href="#past" id="toPast">Past words</a>'}
        <button class="btn" id="closeV">Close</button></div><div class="small" id="copied"></div>
        ${draft?'':`<p class="small" style="margin-top:14px">New videos every week — follow on <a href="https://www.tiktok.com/@fewerlines.com" target="_blank" rel="noopener" aria-label="Fewer Lines on TikTok (opens in a new tab)">TikTok</a> · <a href="https://www.youtube.com/@FewerLinesDaily" target="_blank" rel="noopener" aria-label="Fewer Lines on YouTube (opens in a new tab)">YouTube</a> · <a href="https://x.com/Fewerlinesdaily" target="_blank" rel="noopener" aria-label="Fewer Lines on X (opens in a new tab)">X</a></p>`}`;
@@ -693,8 +709,8 @@ async function end(){
         $('copied').textContent='Your word was left, unsigned.'}
       catch(_){a.querySelectorAll('[data-r]').forEach(x=>x.disabled=false);b.classList.remove('picked');$('copied').textContent='That didn’t send. Try again.'}
     });
-    if($('shareBtn'))$('shareBtn').onclick=async()=>{try{await navigator.share({text:shareText()});$('copied').textContent='shared.'}catch(e){if(e&&e.name!=='AbortError')$('copied').textContent='Sharing didn’t open. Use Copy instead.'}};
-    $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText());$('copied').textContent='copied.'}catch(_){$('copied').textContent='copying isn’t allowed here; select the text instead.'}};
+    if($('shareBtn'))$('shareBtn').onclick=async()=>{try{await navigator.share({text:shareText()});countShare('share');$('copied').textContent='shared.'}catch(e){if(e&&e.name!=='AbortError')$('copied').textContent='Sharing didn’t open. Use Copy instead.'}};
+    $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText());countShare('copy');$('copied').textContent='copied.'}catch(_){$('copied').textContent='copying isn’t allowed here; select the text instead.'}};
     $('closeV').onclick=closeVeil;$('onward').onclick=closeVeil;if($('toPast'))$('toPast').onclick=closeVeil;
     if($('endJoin'))wireJoin('endJoin','endEmail','endMsg','end_screen');
   });
