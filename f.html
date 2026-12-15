@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem('fewerlines_theme'),s=localStorage.getItem('fewerlines_text');if(t==='dark'||t==='light')d.setAttribute('data-theme',t);if(s==='large')d.setAttribute('data-text','large')}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://njnbprptgvfegakbyjws.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Someone wrote you a Fewer Lines</title>
+<meta name="description" content="A Fewer Lines puzzle written for one person: five lines, hardest first. Only you have this link.">
+<meta property="og:title" content="Someone wrote you a Fewer Lines">
+<meta property="og:description" content="Five lines, hardest first. Only you have this link.">
+<meta property="og:image" content="https://fewerlines.com/og-image.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#ffffff">
+<style>
+/* A Fewer Lines puzzle written for one friend. Same rules as the daily word: five lines, hardest first, three guesses.
+   The answer never reaches this page until it is guessed or the last chance is used (check_friend_guess). */
+:root{color-scheme:light;--ink:#0a0a0a;--muted:#666;--line:#d1d5db;--y:#FFE14D}
+*{box-sizing:border-box}
+body{margin:0;padding:40px 18px 80px;background:#fff;color:var(--ink);font:17px/1.6 "Times New Roman",Times,serif}
+.wrap{max-width:620px;margin:0 auto}
+a{color:var(--ink)}
+.hl{color:#0a0a0a;background:linear-gradient(100deg,rgba(255,225,77,0) .6%,var(--y) 2.4%,var(--y) 96%,rgba(255,225,77,0) 99%) no-repeat 0 0/100% 100%;border-radius:.5em .25em .45em .2em;padding:.04em .18em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.hl.swipe{animation:hlswipe .9s ease-out both}
+@keyframes hlswipe{from{background-size:0 100%}to{background-size:100% 100%}}
+@media(prefers-reduced-motion:reduce){.hl.swipe{animation:none}}
+header{text-align:center;margin-bottom:26px}
+header a{text-decoration:none}
+h1{font-size:clamp(1.9rem,7vw,2.6rem);font-weight:400;letter-spacing:6px;margin:0;padding-left:6px}
+h1 .hl{padding:0 .12em 0 .2em;margin-left:-.2em}
+.sub{font-size:.72rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-top:6px}
+.sheet{border:1px solid var(--ink);box-shadow:0 0 0 1px #000,0 18px 40px rgba(0,0,0,.10);padding:34px 36px 30px;background:#fff}
+.label{display:block;font-size:.68rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+h2{font-weight:400;font-size:1.7rem;margin:6px 0 2px;line-height:1.25}
+.by{font-style:italic;color:var(--muted);margin:0 0 18px}
+.pattern{letter-spacing:6px;font-size:1.05rem;margin:0 0 10px;white-space:pre-wrap}
+ol.clues{list-style:none;padding:0;margin:0;counter-reset:c}
+ol.clues li{counter-increment:c;display:grid;grid-template-columns:36px 1fr;gap:4px;padding:12px 0;border-bottom:1px solid var(--line)}
+ol.clues li::before{content:counter(c,upper-roman) ".";color:var(--muted);font-size:.9rem;padding-top:2px}
+ol.clues li.hidden{color:#b9b9b9;font-style:italic}
+ol.clues .miss{display:block;font-size:.9rem;font-style:italic;color:var(--muted)}
+.msg{min-height:1.6em;font-style:italic;color:var(--muted);margin:14px 0 0}
+form.guess{margin-top:16px}
+form.guess input{width:100%;border:0;border-bottom:1px solid var(--ink);padding:10px 4px;font:inherit;font-size:1.15rem;letter-spacing:3px;text-transform:uppercase;background:transparent;color:var(--ink);outline:none}
+.btn{padding:10px 22px;min-height:48px;border:1px solid var(--ink);background:#fff;color:var(--ink);font:inherit;letter-spacing:2px;text-transform:uppercase;font-size:.72rem;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.dark{background:var(--ink);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.btns{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.tries{text-align:center;font-size:.92rem;color:var(--muted)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:1px dashed var(--ink);outline-offset:3px}
+.small{font-size:.85rem;color:var(--muted)}
+.report{background:none;border:0;font:inherit;font-size:.8rem;color:var(--muted);text-decoration:underline;cursor:pointer;padding:12px 4px;min-height:44px}
+.center{text-align:center}
+/* the result: one thing to do, like the daily word */
+.veil{position:fixed;inset:0;background:rgba(255,255,255,.995);display:none;overflow:auto;z-index:20;padding:56px 22px 40px}
+.veil.on{display:block}
+.box{max-width:440px;margin:0 auto;text-align:center}
+.vclose{position:fixed;top:12px;right:12px;width:44px;height:44px;border:0;background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.rnum{font-size:.72rem;letter-spacing:3px;color:var(--muted);text-transform:uppercase}
+.rword{font-size:1.9rem;letter-spacing:7px;padding-left:7px;margin:10px 0 24px;line-height:1.2}
+.gave{font-size:1.15rem;line-height:1.55;margin:0 auto}
+.gave span{display:block;font-size:.72rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-top:8px}
+.wedge{width:230px;margin:26px auto 0;display:flex;flex-direction:column;gap:9px}
+.wrow{display:flex;align-items:center;height:22px}
+.wrow i{display:block;height:9px;background:#e3e3e3;border-radius:1px}
+.wrow i.seen{background:var(--ink)}.wrow i.hit{height:14px;background:var(--y);border-radius:7px}
+.wrow span{margin-left:12px;font-size:.9rem;letter-spacing:3px;color:var(--muted)}
+.rstat{font-size:.95rem;color:#444;margin:22px 0 0}
+.box .btns{margin-top:28px}
+.box .btn{width:100%}
+.quiet{font-style:italic;color:var(--muted);font-size:.88rem;margin-top:12px}
+@media(max-width:560px){body{padding:26px 12px 70px}.sheet{padding:26px 20px 24px}}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<div class="wrap">
+  <header><a href="./"><h1><span class="hl">FEWER</span> LINES</h1></a><div class="sub">One word, described by someone who knows you</div></header>
+  <main id="main" class="sheet" tabindex="-1" aria-live="polite">
+    <p class="center small">Opening your puzzle…</p>
+  </main>
+  <p class="center small" style="margin-top:22px">Want one of your own? <a href="./#make" id="makeLink">Write one for a friend</a> · <a href="./">Today’s word</a></p>
+</div>
+<div class="veil" id="veil" role="dialog" aria-modal="true" aria-label="Your result"><div class="box" id="after"></div></div>
+<script src="theme.js"></script>
+<script>
+const API='https://njnbprptgvfegakbyjws.supabase.co',KEY='sb_publishable__DTPY7ru9FYhPZX2ttnzvw_5fLGFR63';
+const H={apikey:KEY,'Content-Type':'application/json'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROMAN=['I','II','III','IV','V'],MAXG=3;
+const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z]/g,'');
+async function rpc(name,body){
+  const r=await fetch(`${API}/rest/v1/rpc/${name}`,{method:'POST',headers:H,body:JSON.stringify(body)});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(_){}
+  if(!r.ok)throw new Error((j&&j.message)||'Something went wrong.');return j;
+}
+/* the code lives in the address after #; keep it out of history and referrers once read */
+let code=(location.hash||'').slice(1).replace(/[^a-z0-9]/gi,'').toLowerCase();
+try{if(code)sessionStorage.setItem('fl_friend_code',code);else code=sessionStorage.getItem('fl_friend_code')||''}catch(_){}
+if(location.hash)history.replaceState(null,'',location.pathname);
+let P=null,G=null;
+const doneKey='fl_friend_done';
+const loadDone=()=>{try{return JSON.parse(localStorage.getItem(doneKey)||'{}')}catch(_){return{}}};
+const saveDone=d=>{try{localStorage.setItem(doneKey,JSON.stringify(d))}catch(_){}};
+const fromName=()=>P&&P.from?P.from:'';
+const wordsIn=p=>p.pattern.split(' ').length;
+
+function page(html){$('main').innerHTML=html}
+async function start(){
+  if(!code){page(`<h2>This puzzle isn’t here.</h2><p class="by">The link may be incomplete. Ask whoever sent it to send it again.</p><a class="btn dark" href="./">Play today’s word</a>`);return}
+  try{P=await rpc('get_friend_puzzle',{p_code:code})}catch(e){page(`<h2>That didn’t open.</h2><p class="by">${esc(e.message)}</p><button class="btn" onclick="start()">Try again</button>`);return}
+  if(!P||P.state==='not_found'){page(`<h2>This puzzle isn’t here.</h2><p class="by">It may have been taken down, or the link is incomplete.</p><a class="btn dark" href="./">Play today’s word</a>`);return}
+  if(P.state==='not_yet'){const d=new Date(P.open_after+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+    page(`<span class="label">A puzzle written for you</span><h2>${P.from?'From '+esc(P.from)+'.':'From a friend.'}</h2><p class="by">It’s sealed until ${esc(d)}. Come back that day with this same link.</p><a class="btn" href="./">Play today’s word meanwhile</a>`);return}
+  const done=loadDone()[code];
+  G={shown:done?done.shown:1,log:done?done.log:[[],[],[],[],[]],left:done?done.left:MAXG,over:!!done,won:done?done.won:false,answer:done?done.answer:null,busy:false};
+  paint();
+  if(G.over)showResult(false);
+}
+function paint(){
+  const n=wordsIn(P),lc=P.letter_count;
+  const clues=P.clues.map((c,i)=>{const vis=i<G.shown;const misses=G.log[i].filter(x=>x.t==='miss').map(x=>`<s>${esc(x.g)}</s>`).join(', ');
+    return `<li class="${vis?'':'hidden'}"><div>${vis?(G.won&&i===G.shown-1?`<mark class="hl">${esc(c)}</mark>`:esc(c)):'still unwritten…'}${misses?`<span class="miss">${misses}</span>`:''}</div></li>`}).join('');
+  page(`<span class="label">A puzzle written for you</span><h2>${P.from?'From '+esc(P.from)+'.':'From a friend.'}</h2>
+    <p class="by">${n===1?'One word':n+' words'} · ${lc} letters. Only you have this link.</p>
+    <p class="pattern" aria-label="${lc} letters">${esc(G.over&&G.answer?G.answer:P.pattern.replace(/_/g,'_ ').replace(/  /g,'    ').trim())}</p>
+    <ol class="clues">${clues}</ol>
+    <p class="msg" id="msg" role="status"></p>
+    ${G.over?`<div class="btns"><button class="btn dark" id="seeRes">See your result</button></div>`:`
+    <form class="guess" id="gf" autocomplete="off"><label class="label" for="gIn">Your guess</label><input id="gIn" maxlength="40" autocapitalize="characters" spellcheck="false"></form>
+    <div class="btns"><button class="btn dark" id="gBtn" ${G.busy?'disabled':''}>Guess</button>
+      <div class="tries">${G.left} of ${MAXG} ${G.left===1?'guess':'guesses'} left <span aria-hidden="true">${'●'.repeat(G.left)}${'○'.repeat(MAXG-G.left)}</span></div>
+      <button class="btn" id="nBtn" ${G.shown>=5?'disabled':''}>Next clue</button></div>`}
+    <div class="center"><button class="report" id="rep" type="button">Report this puzzle</button></div>`);
+  if($('gf')){$('gf').onsubmit=e=>{e.preventDefault();guess()};$('gBtn').onclick=guess;$('nBtn').onclick=()=>{if(G.over||G.shown>=5)return;G.log[G.shown-1].push({t:'skip'});G.shown++;paint();$('gIn').focus()}}
+  if($('seeRes'))$('seeRes').onclick=()=>showResult(false);
+  $('rep').onclick=async()=>{if(!confirmReport())return;try{await rpc('report_friend_puzzle',{p_code:code});$('rep').textContent='Reported. Thank you.';$('rep').disabled=true}catch(_){$('rep').textContent='That didn’t send. Try again.'}};
+}
+function confirmReport(){const b=$('rep');if(b.dataset.sure)return true;b.dataset.sure='1';b.textContent='Tap again to report it as hurtful or unsafe';return false}
+async function guess(){
+  if(G.over||G.busy)return;const raw=$('gIn').value.trim();if(!raw)return;
+  if(G.log.flat().some(x=>x.g&&norm(x.g)===norm(raw))){$('msg').textContent='You have already said that.';return}
+  G.busy=true;$('gBtn').disabled=true;
+  let r;try{r=await rpc('check_friend_guess',{p_code:code,p_guess:raw,p_clue_no:G.left<=1?5:G.shown})}catch(e){G.busy=false;$('gBtn').disabled=false;$('msg').textContent='That guess didn’t reach us. Try again.';return}
+  G.busy=false;const idx=G.shown-1;
+  if(r&&r.error){$('msg').textContent='This puzzle isn’t available any more.';return}
+  if(r.correct){G.log[idx].push({t:'hit',g:raw});G.over=true;G.won=true;G.answer=r.answer;finish();return}
+  if(r.close){$('gBtn').disabled=false;$('msg').textContent='So close. Check the spelling; that one is free.';return}
+  G.log[idx].push({t:'miss',g:raw});G.left--;
+  if(G.left<=0){G.over=true;G.answer=r.answer;finish();return}
+  const lt=G.left===1?'One guess left.':`${G.left} guesses left.`;
+  if(G.shown<5)G.shown++;
+  paint();$('msg').textContent=G.shown<=5?`Not that. ${G.shown>idx+1?'Another line appears. ':''}${lt}`:`Not that. ${lt}`;$('gIn').focus();
+}
+function finish(){
+  const d=loadDone();d[code]={shown:G.shown,log:G.log,left:G.left,won:G.won,answer:G.answer};saveDone(d);
+  rpc('record_friend_play',{p_code:code,p_solved_on:G.won?G.shown:6}).catch(()=>{});
+  paint();showResult(true);
+}
+function showResult(fresh){
+  const who=fromName(),at=G.shown;
+  const wedge=[0,1,2,3,4].map(i=>{const hit=G.won&&i===at-1,seen=i<at,m=G.log[i].filter(z=>z.t==='miss').length;
+    return `<div class="wrow"><i class="${hit?'hit':seen?'seen':''}" style="width:${100-i*18}%"></i>${m?`<span>${'✕'.repeat(m)}</span>`:''}</div>`}).join('');
+  $('after').innerHTML=`<button class="vclose" id="closeV" aria-label="Close"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 2 16 16M16 2 2 16"/></svg></button>
+    <div class="rnum">${who?'From '+esc(who)+', for you':'A puzzle for you'}</div><div class="rword">${esc((G.answer||'').toUpperCase())}</div>
+    ${G.won?`<p class="gave"><mark class="hl${fresh?' swipe':''}">${esc(P.clues[at-1])}</mark><span>Line ${ROMAN[at-1]} gave it away</span></p>`:`<p class="gave"><span style="margin-top:0">Left unspoken</span></p>`}
+    <div class="wedge" aria-label="${G.won?'Solved on line '+ROMAN[at-1]:'Not solved'}">${wedge}</div>
+    <p class="rstat">${G.won?`${who?esc(who):'They'}'ll see you got it on line ${ROMAN[at-1]}.`:`${who?esc(who):'They'}'ll see this one got away from you.`}</p>
+    <div class="btns"><a class="btn dark" href="./#make" id="writeBack">Write one back</a><a class="btn" href="./#today">Play today’s word</a></div>
+    <p class="quiet">A new word from a stranger, every day.</p>`;
+  $('veil').classList.add('on');document.body.style.overflow='hidden';
+  setTimeout(()=>{const b=$('writeBack');if(b)b.focus()},60);
+  $('closeV').onclick=()=>{$('veil').classList.remove('on');document.body.style.overflow=''};
+  $('writeBack').onclick=()=>{try{localStorage.setItem('fl_make_friend','1')}catch(_){}};
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('veil').classList.contains('on'))$('closeV').click()});
+$('makeLink').onclick=()=>{try{localStorage.setItem('fl_make_friend','1')}catch(_){}};
+start();
+</script>
+</body>
+</html>

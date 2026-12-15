@@ -259,6 +259,24 @@ h1 .hl{padding:0 .12em 0 .2em;margin:0 0 0 -.2em}
 .gave{margin:0 auto 18px;max-width:380px;font-size:1.15rem;line-height:1.55}
 .gave span{display:block;font-size:.72rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-top:8px}
 @media(prefers-reduced-motion:reduce){.hl.swipe{animation:none}}
+/* leave one: for everyone, or for one friend */
+.forwho{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0 6px}
+.who{text-align:left;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;padding:16px 18px;cursor:pointer;min-height:44px}
+.who.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.who b{display:block;font-weight:400;font-size:1.12rem}
+.who span{display:block;font-style:italic;color:var(--muted);font-size:.9rem;line-height:1.45;margin-top:4px}
+#v-make.friendmode #makeForm,#v-make.friendmode #gate{display:none!important}
+#friendBox{margin-top:18px}
+.fdone{border:1px dashed var(--ink);padding:22px 22px 10px;margin-top:10px;text-align:center}
+.fdone h3{font-weight:400;font-size:1.35rem;margin:6px 0 14px}
+.flink{border:1px solid var(--line);padding:10px 12px;font-size:1rem;word-break:break-all;margin:0 0 12px}
+.fmsg{font-style:italic;color:var(--muted);margin:0 0 6px}
+.myf{list-style:none;padding:0;margin:8px 0 0}
+.myf li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.myf .w{letter-spacing:2px}
+.myf .s{grid-column:1;font-size:.88rem;font-style:italic;color:var(--muted)}
+.myf .linkbtn{grid-row:1 / span 2;grid-column:2;background:none;border:0;font:inherit;font-size:.9rem;color:var(--ink);text-decoration:underline;cursor:pointer;padding:10px 4px;min-height:44px}
+@media(max-width:600px){.forwho{grid-template-columns:1fr}}
 /* the result screen: one thing to do */
 .vclose{position:fixed;top:12px;right:12px;width:44px;height:44px;border:0;background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2}
 .rnum{font-size:.72rem;letter-spacing:3px;color:var(--muted)}
@@ -353,6 +371,26 @@ html:root[data-theme=dark] .btn.dark{background:var(--ink)!important;color:#0e0e
     <span class="label">Leave one</span>
     <h2>Dear stranger,</h2>
     <p class="by" style="margin-bottom:0">Choose one word. Describe it in five lines, each a little less guarded than the last.</p>
+    <div class="forwho" role="group" aria-label="Who is it for?">
+      <button type="button" class="who on" data-who="all" aria-pressed="true"><b>For everyone</b><span>Send it in for the daily word. If it’s picked, strangers everywhere play it.</span></button>
+      <button type="button" class="who" data-who="friend" aria-pressed="false"><b>For one friend <mark class="hl">new</mark></b><span>A private link only they can play. Make it about something only the two of you know.</span></button>
+    </div>
+    <div id="friendBox" hidden>
+      <form id="friendForm" autocomplete="off">
+        <div class="field"><label class="label" for="fAns">The word</label><input id="fAns" maxlength="24" placeholder="Something they’ll know" style="text-transform:uppercase;letter-spacing:2px"></div>
+        <div class="field"><label class="label" for="fFrom">From (optional)</label><input id="fFrom" maxlength="24" placeholder="Your name, or keep it a mystery"></div>
+        <div id="fClues"></div>
+        <fieldset class="field kindpick"><legend class="label">They can open it</legend>
+          <label class="tick"><input type="radio" name="fWhen" value="now" checked><span>Right away</span></label>
+          <label class="tick"><input type="radio" name="fWhen" value="date"><span>On a day you choose <em>a birthday, an anniversary, Christmas</em></span></label>
+          <div class="field" id="fDateBox" hidden><label class="label" for="fDate">Opens on</label><input id="fDate" type="date"></div>
+        </fieldset>
+        <p class="hint" id="fErr" role="alert" style="color:var(--ink)"></p>
+        <div class="bar" style="margin-top:22px"><button type="submit" class="btn dark" id="fMake">Make my link</button></div>
+      </form>
+      <div id="friendDone" hidden></div>
+      <div id="myFriends"></div>
+    </div>
     <div id="gate"></div>
     <form id="makeForm" autocomplete="off">
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -581,7 +619,7 @@ function route(){
   }
   const navKey=v==='popall'?'pop':sec==='play'?(G&&G.p.kind==='draft'?'make':G&&G.p.kind==='past'?'past':G&&G.p.kind==='bonus'?'pop':'today'):v;
   document.querySelectorAll('nav a').forEach(a=>{const on=a.dataset.v===navKey;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  if(sec==='make')renderGate();
+  if(sec==='make'){let fm=null;try{fm=localStorage.getItem('fl_make_friend');localStorage.removeItem('fl_make_friend')}catch(_){}if(fm)setWho('friend');renderGate()}
   if(sec==='past'){renderPast();if(!past&&!pastError)loadPast().then(renderPast)}
   if(sec==='pop'){renderPop();if(!bonus)loadBonus().then(renderPop)}
 }
@@ -827,8 +865,74 @@ async function checkMidnight(){
 setInterval(()=>{tickNext();checkMidnight()},20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tickNext();checkMidnight()}});
 
+/* ---------- a puzzle for one friend: a private link (f.html), the same rules as the daily word ---------- */
+let friendMode=false;
+const FPH=['The line only they could get.','A little warmer.','Now they should start to suspect.','Almost a giveaway.','Anyone could get it now.'];
+const FKEY='fl_friend_made';
+const myF=()=>{try{return JSON.parse(localStorage.getItem(FKEY)||'[]')}catch(_){return[]}};
+const fDay=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+function setWho(w){
+  friendMode=w==='friend';
+  document.querySelectorAll('.who').forEach(b=>{const on=b.dataset.who===w;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});
+  $('v-make').classList.toggle('friendmode',friendMode);$('friendBox').hidden=!friendMode;
+  if(friendMode)paintMyFriends();else renderGate();
+}
+function wireFriend(){
+  $('fClues').innerHTML=FPH.map((ph,i)=>`<div class="field"><label class="label" for="f${i}">Line ${ROMAN[i]}</label><textarea id="f${i}" maxlength="160" rows="2" placeholder="${ph}"></textarea></div>`).join('')+
+    '<p class="hint">Start with the line only they could get. End with one anyone could. Never use the word itself.</p>';
+  document.querySelectorAll('.who').forEach(b=>b.onclick=()=>setWho(b.dataset.who));
+  document.querySelectorAll('input[name=fWhen]').forEach(r=>r.onchange=()=>{$('fDateBox').hidden=document.querySelector('input[name=fWhen]:checked').value!=='date'});
+  const t=new Date();t.setDate(t.getDate()+1);$('fDate').min=t.toISOString().slice(0,10);
+  $('friendForm').addEventListener('input',()=>{$('fErr').textContent=''});
+  $('friendForm').onsubmit=async e=>{
+    e.preventDefault();
+    const ans=$('fAns').value.trim(),from=$('fFrom').value.trim(),clues=[0,1,2,3,4].map(i=>$('f'+i).value.trim());
+    const when=document.querySelector('input[name=fWhen]:checked').value,date=when==='date'?$('fDate').value:null;
+    if(norm(ans).length<2){$('fErr').textContent='Write the word first.';$('fAns').focus();return}
+    const empty=clues.findIndex(c=>c.length<4);if(empty>=0){$('fErr').textContent=`Line ${ROMAN[empty]} needs a few more words.`;$('f'+empty).focus();return}
+    const inside=clues.findIndex(c=>norm(ans).length>2&&norm(c).includes(norm(ans)));if(inside>=0){$('fErr').textContent=`Line ${ROMAN[inside]} gives the word away. Leave it out.`;$('f'+inside).focus();return}
+    if(when==='date'&&!date){$('fErr').textContent='Pick the day it opens.';$('fDate').focus();return}
+    $('fMake').disabled=true;$('fMake').textContent='Making…';
+    try{
+      const r=await rpc('create_friend_puzzle',{p_answer:ans,p_clues:clues,p_from:from||null,p_open_after:date});
+      const L=myF();L.unshift({code:r.code,word:ans.toUpperCase(),at:Date.now(),open:date});try{localStorage.setItem(FKEY,JSON.stringify(L.slice(0,30)))}catch(_){}
+      $('friendForm').reset();$('fDateBox').hidden=true;showFriendLink(r.code,from,date);
+    }catch(err){$('fErr').textContent=err.message}
+    finally{$('fMake').disabled=false;$('fMake').textContent='Make my link'}
+  };
+}
+function friendUrl(code){return 'https://fewerlines.com/f.html#'+code}
+function friendMsg(date){return date?`I wrote you a Fewer Lines. It opens on ${fDay(date)}.`:'I wrote you a Fewer Lines. Bet you can’t get it on line I.'}
+function showFriendLink(code,from,date){
+  const url=friendUrl(code),msg=friendMsg(date);
+  $('friendForm').hidden=true;const d=$('friendDone');d.hidden=false;
+  d.innerHTML=`<div class="fdone"><span class="label">Your puzzle is ready</span>
+    <h3>Only someone with this link can play it.</h3>
+    <p class="flink">${esc(url)}</p>
+    <p class="fmsg">${esc(msg)}</p>
+    <div class="bar">${navigator.share?'<button class="btn dark" type="button" id="fShare">Send it to them</button>':''}<button class="btn${navigator.share?'':' dark'}" type="button" id="fCopy">Copy link and message</button><button class="btn" type="button" id="fAgain">Write another</button></div>
+    <p class="hint" id="fNote" aria-live="polite">You’ll see below when they’ve played it, and which line gave it away. Only you and they have this link.</p></div>`;
+  if($('fShare'))$('fShare').onclick=async()=>{try{await navigator.share({text:msg,url});countFriend()}catch(e){if(e&&e.name!=='AbortError')$('fNote').textContent='Sharing didn’t open. Use Copy instead.'}};
+  $('fCopy').onclick=async()=>{try{await navigator.clipboard.writeText(msg+'\n'+url);$('fNote').textContent='Copied. Paste it into a message to them.'}catch(_){$('fNote').textContent='Copying isn’t allowed here. Select the link above instead.'}};
+  $('fAgain').onclick=()=>{d.hidden=true;$('friendForm').hidden=false;$('fAns').focus()};
+  paintMyFriends();d.scrollIntoView({block:'start',behavior:'smooth'});
+}
+function countFriend(){}
+async function paintMyFriends(){
+  const L=myF(),box=$('myFriends');if(!L.length){box.innerHTML='';return}
+  const st={};try{const r=await rpc('friend_status',{p_codes:L.map(x=>x.code)});(r||[]).forEach(x=>st[x.code]=x)}catch(_){}
+  const today=new Date().toISOString().slice(0,10);
+  box.innerHTML=`<span class="label" style="display:block;margin-top:34px">Your puzzles for friends</span><ul class="myf">${L.map(x=>{const s=st[x.code];
+    const status=!s?'':s.plays?(s.solved_on&&s.solved_on<=5?`Played · line ${ROMAN[s.solved_on-1]} gave it away`:'Played · it got away from them'):(x.open&&x.open>today?`Opens ${fDay(x.open)}`:'Not played yet');
+    return `<li><span class="w">${esc(x.word)}</span><span class="s">${esc(status)}</span><button class="linkbtn" type="button" data-fcopy="${esc(x.code)}" data-fopen="${esc(x.open||'')}">Copy link</button></li>`}).join('')}</ul>
+    <p class="hint">Kept on this device only.</p>`;
+  box.querySelectorAll('[data-fcopy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(friendMsg(b.dataset.fopen||null)+'\n'+friendUrl(b.dataset.fcopy));b.textContent='Copied'}catch(_){b.textContent='Couldn’t copy'}});
+}
+wireFriend();
+
 /* ---------- leave one ---------- */
 function renderGate(){
+  if(friendMode){$('gate').innerHTML='';return}
   const can=Object.keys(results).length>0;
   $('makeForm').style.display=can?'':'none';
   $('gate').innerHTML=can?'':`<div class="gate">Read one before you leave one.<br><span style="font-size:.88rem;color:var(--muted)">Finish today’s word, and this page will open.</span>
