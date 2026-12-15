@@ -668,6 +668,53 @@ function shareText(){
   return `${head}\n${rows.join('\n')}`+(G.won?'':'\nleft unspoken')+
     (p.kind==='draft'?'':`\n${p.kind==='past'?'Play it: fewerlines.com/#past':p.kind==='bonus'?'Play it: fewerlines.com/#pop':'fewerlines.com'}`);
 }
+/* the share image: today's first line as a hook, and the five-line mark with your line in yellow.
+   It never shows the line that gave it away or the answer, so it spoils nothing for friends. */
+function cardCanvas(){
+  const p=G.p,W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const SERIF='"Times New Roman",Times,serif',INK='#0a0a0a',MUTE='#6b6b6b',YEL='#FFE14D';
+  x.fillStyle='#ffffff';x.fillRect(0,0,W,H);
+  x.strokeStyle=INK;x.lineWidth=3;x.strokeRect(48,48,W-96,H-96);x.lineWidth=1.5;x.strokeRect(56,56,W-112,H-112);
+  const spaced=(t,X,Y,size,col,sp,align)=>{x.font=size+'px '+SERIF;x.fillStyle=col;x.letterSpacing=sp+'px';x.textAlign=align||'left';x.fillText(t,X,Y);x.letterSpacing='0px';x.textAlign='left'};
+  // masthead: FEWER highlighted
+  x.font='46px '+SERIF;x.letterSpacing='7px';const fw=x.measureText('FEWER').width;x.letterSpacing='0px';
+  x.fillStyle=YEL;x.beginPath();x.roundRect(112,112,fw+22,62,[24,12,22,10]);x.fill();
+  spaced('FEWER LINES',124,162,46,INK,7);
+  const no=p.kind==='bonus'?(p.theme+' No. '+p.number):'No. '+p.number;
+  spaced(no,W-118,160,34,MUTE,2,'right');
+  // the hook: line I
+  spaced('THE FIRST LINE',124,280,26,MUTE,5);
+  x.font='italic 60px '+SERIF;x.fillStyle=INK;
+  const words=('“'+p.clues[0]+'”').split(' ');let line='',y=360;const lines=[];
+  for(const w of words){const t=line?line+' '+w:w;if(x.measureText(t).width>W-250&&line){lines.push(line);line=w}else line=t}
+  lines.push(line);lines.slice(0,4).forEach((l,i)=>x.fillText(l,124,y+i*78));
+  // the mark: five lines, yours in yellow
+  let my=Math.max(640,y+Math.min(4,lines.length)*78+60);const full=560;
+  for(let i=0;i<5;i++){
+    const w=full*(1-i*0.18),yy=my+i*58,hit=G.won&&i===G.shown-1,seen=i<G.shown;
+    x.fillStyle=hit?YEL:seen?INK:'#e3e3e3';x.beginPath();x.roundRect(124,yy,w,hit?34:22,hit?17:3);x.fill();
+    const miss=G.log[i].filter(z=>z.t==='miss').length;
+    if(miss){spaced('✕'.repeat(miss),124+w+26,yy+(hit?29:22),32,MUTE,6)}
+  }
+  const ty=my+5*58+90;
+  x.font='58px '+SERIF;x.fillStyle=INK;
+  x.fillText(G.won?'I got it on line '+ROMAN[G.shown-1]+'.':'This one got away from me.',124,ty);
+  x.font='italic 42px '+SERIF;x.fillStyle=MUTE;x.fillText(G.won?'Can you get it sooner?':'Can you find it?',124,ty+62);
+  spaced('FEWERLINES.COM',W/2,H-110,30,INK,8,'center');
+  spaced('One word, described by a stranger',W/2,H-70,24,MUTE,1,'center');
+  return c;
+}
+async function saveImage(){
+  const c=cardCanvas(),name='fewer-lines-'+(G.p.number||'card')+'.png';
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)throw new Error('no image');
+  const file=new File([blob],name,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],text:'fewerlines.com'});countShare('image');return 'shared.'}
+    catch(e){if(e&&e.name==='AbortError')return ''}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);countShare('image');return 'image saved.';
+}
 /* count Share and Copy taps: only when, how, and which kind of puzzle */
 function countShare(how){const k=G&&G.p&&G.p.kind;if(k==='daily'||k==='past'||k==='bonus')insert('share_taps',{how,kind:k}).catch(()=>{})}
 async function end(){
@@ -698,7 +745,7 @@ async function end(){
       (draft||joined?'':`<form class="join" id="endJoin" autocomplete="off" style="margin:18px auto 14px"><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="head">Hear when something new arrives.</p>
         <div class="joinrow"><label><span class="label">Your email</span><input type="email" id="endEmail" maxlength="254" autocomplete="email" placeholder="you@example.com"></label><button class="btn" type="submit">Keep me posted</button></div>
         <p class="fine" id="endMsg">Never shared. Leave any time.</p></form>`)+
-      `<div class="bar" style="margin-top:4px">${!draft&&navigator.share?'<button class="btn dark" id="shareBtn">Share my line</button>':''}<button class="btn" id="copy">Copy</button>
+      `<div class="bar" style="margin-top:4px">${!draft&&navigator.share?'<button class="btn dark" id="shareBtn">Share my line</button>':''}<button class="btn" id="copy">Copy</button>${draft?'':'<button class="btn" id="saveImg">Save image</button>'}
        <a class="btn" href="#make" id="onward">${draft?'Back to writing':'Leave one'}</a>${draft?'':p.kind==='bonus'?'<a class="btn" href="#popall" id="toPast">All bonus rounds</a>':'<a class="btn" href="#past" id="toPast">Past words</a>'}
        <button class="btn" id="closeV">Close</button></div><div class="small" id="copied"></div>
        ${draft?'':`<p class="small" style="margin-top:14px">New videos every week — follow on <a href="https://www.tiktok.com/@fewerlines.com" target="_blank" rel="noopener" aria-label="Fewer Lines on TikTok (opens in a new tab)">TikTok</a> · <a href="https://www.youtube.com/@FewerLinesDaily" target="_blank" rel="noopener" aria-label="Fewer Lines on YouTube (opens in a new tab)">YouTube</a> · <a href="https://x.com/Fewerlinesdaily" target="_blank" rel="noopener" aria-label="Fewer Lines on X (opens in a new tab)">X</a></p>`}`;
@@ -711,6 +758,7 @@ async function end(){
       catch(_){a.querySelectorAll('[data-r]').forEach(x=>x.disabled=false);b.classList.remove('picked');$('copied').textContent='That didn’t send. Try again.'}
     });
     if($('shareBtn'))$('shareBtn').onclick=async()=>{try{await navigator.share({text:shareText()});countShare('share');$('copied').textContent='shared.'}catch(e){if(e&&e.name!=='AbortError')$('copied').textContent='Sharing didn’t open. Use Copy instead.'}};
+    if($('saveImg'))$('saveImg').onclick=async()=>{try{const m=await saveImage();if(m)$('copied').textContent=m}catch(_){$('copied').textContent='The image couldn’t be made here. Use Copy instead.'}};
     $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText());countShare('copy');$('copied').textContent='copied.'}catch(_){$('copied').textContent='copying isn’t allowed here; select the text instead.'}};
     $('closeV').onclick=closeVeil;$('onward').onclick=closeVeil;if($('toPast'))$('toPast').onclick=closeVeil;
     if($('endJoin'))wireJoin('endJoin','endEmail','endMsg','end_screen');
