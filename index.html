@@ -259,6 +259,28 @@ h1 .hl{padding:0 .12em 0 .2em;margin:0 0 0 -.2em}
 .gave{margin:0 auto 18px;max-width:380px;font-size:1.15rem;line-height:1.55}
 .gave span{display:block;font-size:.72rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-top:8px}
 @media(prefers-reduced-motion:reduce){.hl.swipe{animation:none}}
+/* the result screen: one thing to do */
+.vclose{position:fixed;top:12px;right:12px;width:44px;height:44px;border:0;background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2}
+.rnum{font-size:.72rem;letter-spacing:3px;color:var(--muted)}
+.rword{font-size:1.9rem;letter-spacing:7px;padding-left:7px;margin:10px 0 26px;line-height:1.2}
+.wedge{width:230px;margin:26px auto 0;display:flex;flex-direction:column;gap:9px}
+.wrow{display:flex;align-items:center;height:22px}
+.wrow i{display:block;height:9px;background:#e3e3e3;border-radius:1px}
+.wrow i.seen{background:var(--ink)}
+.wrow i.hit{height:14px;background:#FFE14D;border-radius:7px}
+.wrow span{margin-left:12px;font-size:.9rem;letter-spacing:3px;color:var(--muted);white-space:nowrap}
+.rstat{font-size:.95rem;color:var(--muted);margin:24px 0 0!important}
+.rshare{margin-top:30px}
+.btn.wide{width:100%;min-height:52px}
+.btn.dark{background:var(--ink)!important;color:#fff!important}.btn.dark:hover:not(:disabled){opacity:.88}
+html:root[data-theme=dark] .btn.dark{background:var(--ink)!important;color:#0e0e0f!important}
+.veil{background:rgba(255,255,255,.995)}html:root[data-theme=dark] .veil{background:rgba(14,14,15,.995)}
+.rlinks{display:flex;justify-content:center;gap:18px;margin-top:4px}
+.linkish{background:none;border:0;font:inherit;font-size:.95rem;color:var(--ink);text-decoration:underline;text-underline-offset:4px;padding:12px 6px;min-height:44px;cursor:pointer}
+.rmore{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:14px;padding-top:6px;border-top:1px solid var(--line);color:var(--line)}
+#others{margin-top:10px}
+:root[data-theme=dark] .wrow i{background:#333}:root[data-theme=dark] .wrow i.seen{background:var(--ink)}:root[data-theme=dark] .wrow i.hit{background:#FFE14D}
+
 .share{text-align:left;width:max-content;max-width:100%;margin-left:auto;margin-right:auto;letter-spacing:1px;padding:12px 18px}
 </style>
 <link rel="stylesheet" href="theme.css">
@@ -738,18 +760,26 @@ async function end(){
   openVeil(null,()=>{
     const a=$('after'),max=Math.max(1,...p.dist);
     const canReact=!draft&&!reacted[p.id];
-    a.innerHTML=(G.won?`<p class="gave"><mark class="hl swipe">${esc(p.clues[G.shown-1])}</mark><span>Line ${ROMAN[G.shown-1]} gave it away</span></p>`:`<p class="gave">It was <b style="font-weight:400;letter-spacing:3px">${esc((G.answer||'').toUpperCase())}</b>.<span>Left unspoken</span></p>`)+(draft?'':`<div class="dist">${p.dist.map((n,i)=>`<div class="drow${i===at-1?' me':''}"><span class="t">${i<5?'Clue '+ROMAN[i]:'Missed'}</span><span class="b"><i style="width:${(n/max*100).toFixed(1)}%"></i></span><span class="n">${n}</span></div>`).join('')}</div>`)+
-      (p.kind==='daily'?(()=>{const s2=loadStreak();return `<div class="streakbox"><div><b>${streakNow()}</b><span>Day streak</span></div><div><b>${s2.best||0}</b><span>Best streak</span></div></div>`})():'')+
-      `<div class="share" id="share"></div>`+
-      (canReact?`<span class="label">Leave a word for ${esc(p.alias)}</span><div class="react">${[['clever','clever'],['fair','fair'],['hard','too hard']].map(([k,t])=>`<button data-r="${k}">${t}</button>`).join('')}</div>`:'')+
-      (draft||joined?'':`<form class="join" id="endJoin" autocomplete="off" style="margin:18px auto 14px"><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="head">Hear when something new arrives.</p>
-        <div class="joinrow"><label><span class="label">Your email</span><input type="email" id="endEmail" maxlength="254" autocomplete="email" placeholder="you@example.com"></label><button class="btn" type="submit">Keep me posted</button></div>
-        <p class="fine" id="endMsg">Never shared. Leave any time.</p></form>`)+
-      `<div class="bar" style="margin-top:4px">${!draft&&navigator.share?'<button class="btn dark" id="shareBtn">Share my line</button>':''}<button class="btn" id="copy">Copy</button>${draft?'':'<button class="btn" id="saveImg">Save image</button>'}
-       <a class="btn" href="#make" id="onward">${draft?'Back to writing':'Leave one'}</a>${draft?'':p.kind==='bonus'?'<a class="btn" href="#popall" id="toPast">All bonus rounds</a>':'<a class="btn" href="#past" id="toPast">Past words</a>'}
-       <button class="btn" id="closeV">Close</button></div><div class="small" id="copied"></div>
-       ${draft?'':`<p class="small" style="margin-top:14px">New videos every week — follow on <a href="https://www.tiktok.com/@fewerlines.com" target="_blank" rel="noopener" aria-label="Fewer Lines on TikTok (opens in a new tab)">TikTok</a> · <a href="https://www.youtube.com/@FewerLinesDaily" target="_blank" rel="noopener" aria-label="Fewer Lines on YouTube (opens in a new tab)">YouTube</a> · <a href="https://x.com/Fewerlinesdaily" target="_blank" rel="noopener" aria-label="Fewer Lines on X (opens in a new tab)">X</a></p>`}`;
-    $('share').textContent=shareText();
+    const title=p.kind==='daily'||p.kind==='past'?'No. '+p.number:p.kind==='bonus'?esc(p.theme)+' No. '+p.number:'your draft';
+    const wedge=[0,1,2,3,4].map(i=>{const hit=G.won&&i===G.shown-1,seen=i<G.shown,m=G.log[i].filter(z=>z.t==='miss').length;
+      return `<div class="wrow"><i class="${hit?'hit':seen?'seen':''}" style="width:${100-i*18}%"></i>${m?`<span>${'✕'.repeat(m)}</span>`:''}</div>`}).join('');
+    const stat=draft?'This was only a draft.':(p.kind==='daily'?`${streakNow()}-day streak · `:'')+
+      (!G.won?(total<=1?'You are the first to read this one.':`${total} people have read this one.`)
+        :total<=1?'You are the first to read this one.':sooner===0?`No one of ${total} readers got it sooner.`:`${sooner} of ${total} readers got it sooner.`);
+    const primary=draft?'<a class="btn dark wide" href="#make" id="onward">Back to writing</a>'
+      :navigator.share?'<button class="btn dark wide" id="shareBtn">Share my line</button>':'<button class="btn dark wide" id="copy">Copy my line</button>';
+    const links=draft?'':(navigator.share?'<button class="linkish" id="copy">Copy text</button>':'')+'<button class="linkish" id="saveImg">Save image</button>';
+    a.innerHTML=`<button class="vclose" id="closeV" aria-label="Close"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 2 16 16M16 2 2 16"/></svg></button>`+
+      `<div class="rnum">FEWER LINES · ${title}</div><div class="rword">${esc((G.answer||'').toUpperCase())}</div>`+
+      (G.won?`<p class="gave"><mark class="hl swipe">${esc(p.clues[G.shown-1])}</mark><span>Line ${ROMAN[G.shown-1]} gave it away</span></p>`:`<p class="gave"><span style="margin-top:0">Left unspoken</span></p>`)+
+      `<div class="wedge" aria-label="${G.won?'Solved on line '+ROMAN[G.shown-1]:'Not solved'}">${wedge}</div>`+
+      `<p class="rstat">${stat}</p>`+
+      `<div class="rshare">${primary}${links?`<div class="rlinks">${links}</div>`:''}</div><div class="small" id="copied" aria-live="polite"></div>`+
+      (draft?'':`<div class="rmore"><button class="linkish" id="othersBtn" aria-expanded="false" aria-controls="others">How others did</button><span aria-hidden="true">|</span><a class="linkish" href="#make" id="onward">Leave one</a></div>`+
+      `<div id="others" hidden><div class="dist">${p.dist.map((n,i)=>`<div class="drow${i===at-1?' me':''}"><span class="t">${i<5?'Clue '+ROMAN[i]:'Missed'}</span><span class="b"><i style="width:${(n/max*100).toFixed(1)}%"></i></span><span class="n">${n}</span></div>`).join('')}</div>`+
+        (p.kind==='daily'?`<p class="rstat">Best streak: ${loadStreak().best||0} days</p>`:'')+
+        (canReact?`<span class="label">Leave a word for ${esc(p.alias)}</span><div class="react">${[['clever','clever'],['fair','fair'],['hard','too hard']].map(([k,t])=>`<button data-r="${k}">${t}</button>`).join('')}</div>`:'')+`</div>`);
+    if($('othersBtn'))$('othersBtn').onclick=()=>{const o=$('others'),open=o.hidden;o.hidden=!open;$('othersBtn').setAttribute('aria-expanded',open?'true':'false');$('othersBtn').textContent=open?'Hide':'How others did'};
     a.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{
       if(reacted[p.id])return;const k=b.dataset.r;
       a.querySelectorAll('[data-r]').forEach(x=>x.disabled=true);b.classList.add('picked');
@@ -759,7 +789,7 @@ async function end(){
     });
     if($('shareBtn'))$('shareBtn').onclick=async()=>{try{await navigator.share({text:shareText()});countShare('share');$('copied').textContent='shared.'}catch(e){if(e&&e.name!=='AbortError')$('copied').textContent='Sharing didn’t open. Use Copy instead.'}};
     if($('saveImg'))$('saveImg').onclick=async()=>{try{const m=await saveImage();if(m)$('copied').textContent=m}catch(_){$('copied').textContent='The image couldn’t be made here. Use Copy instead.'}};
-    $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText());countShare('copy');$('copied').textContent='copied.'}catch(_){$('copied').textContent='copying isn’t allowed here; select the text instead.'}};
+    if($('copy'))$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText());countShare('copy');$('copied').textContent='copied.'}catch(_){$('copied').textContent='copying isn’t allowed here; select the text instead.'}};
     $('closeV').onclick=closeVeil;$('onward').onclick=closeVeil;if($('toPast'))$('toPast').onclick=closeVeil;
     if($('endJoin'))wireJoin('endJoin','endEmail','endMsg','end_screen');
   });
