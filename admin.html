@@ -519,7 +519,7 @@ async function urpc(name,body){
 }
 let uView='reported',uFirst=true;
 const USHELVES=[['','Not on a shelf (Anything only)'],['missing','Missing someone'],['love','Love'],['family','Family'],['thanks','Thank you'],['sorry','I’m sorry'],['goodbye','Goodbye']];
-const manila=x=>new Date(x).toLocaleString('en-US',{timeZone:'Asia/Manila',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' Manila · '+new Date(x).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' your time';
+const manila=x=>new Date(x).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 async function loadUnsaid(view){
   if(view)uView=view;
   document.querySelectorAll('[data-uview]').forEach(b=>b.classList.toggle('dark',b.dataset.uview===uView));
@@ -528,7 +528,7 @@ async function loadUnsaid(view){
   if(!o||o.error){list.innerHTML=`<p>${esc(o&&o.error||'Unsaid could not be reached.')}</p>`;return}
   const c=o.counts;const need=(c.reported||0);
   $('uBadge').textContent=need;$('uBadge').classList.toggle('hidden',!need);$('uBadge').setAttribute('aria-label',need+' reported');
-  $('uCounts').textContent=`${c.total} letters · ${c.today} today (Manila) · ${c.searches_24h} name searches in the last 24 hours${c.searches_found_24h!=null?` (${c.searches_found_24h} found letters, ${c.searches_empty_24h} found none; ${c.nomatch_reads_24h||0} letters read after an empty search)`:''} · ${c.reads_24h||0} letters read on the shelves and ${c.felt_24h||0} “I felt this” in the last 24 hours · ${c.private||0} sent by private link · ${c.reported} reported · ${c.hidden} hidden`;
+  $('uCounts').textContent=`${c.total} letters · ${c.today} today · ${c.searches_24h} name searches in the last 24 hours${c.searches_found_24h!=null?` (${c.searches_found_24h} found letters, ${c.searches_empty_24h} found none; ${c.nomatch_reads_24h||0} letters read after an empty search)`:''} · ${c.reads_24h||0} letters read on the shelves and ${c.felt_24h||0} “I felt this” in the last 24 hours · ${c.private||0} sent by private link · ${c.reported} reported · ${c.hidden} hidden`;
   const L=o.letters||[];
   list.innerHTML=L.length?L.map(l=>`<div class="uletter${l.hidden?' ishidden':''}" data-uid="${esc(l.id)}">
       <div class="uhead"><span>To ${esc(l.recipient||'—')} · ${esc(manila(l.created_at))}</span><span>${l.hidden?'<span class="tag on">Hidden</span> ':''}${l.report_count>0?`<span class="tag on">Reported ${esc(l.report_count)}×</span>`:''}${l.felt>0?` <span class="tag">Felt ${esc(l.felt)}×</span>`:''}${l.private?` <span class="tag">Private link${l.open_mode==='once'?', read once':l.open_mode==='date'?', dated':''}${l.opened_at?', opened':', not opened yet'}</span>`:''}</span></div>
