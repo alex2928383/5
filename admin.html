@@ -141,6 +141,17 @@ table.words td.n,table.words th.n{text-align:right;font-variant-numeric:tabular-
 mark.hlm{color:#0a0a0a;background:linear-gradient(100deg,rgba(255,225,77,0) .6%,var(--y) 2.4%,var(--y) 96%,rgba(255,225,77,0) 99%);border-radius:.5em .25em .45em .2em;padding:.04em .16em}
 
 
+
+/* Sobre on the desk */
+.view[data-view=today]{position:relative}
+.tSobre{position:absolute;right:0;top:-6px;margin:0;width:150px;text-align:center;pointer-events:none}
+.tSobre img{display:block;width:150px;height:auto;margin:0 auto}
+.tSobre figcaption{font:italic 14px "Times New Roman",Times,serif;color:var(--muted);margin-top:-2px}
+.tSobre.bob img{animation:tsBob 1s ease-in-out 3}
+@keyframes tsBob{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-10px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}}
+#tDate,#todayH,#tSum{padding-right:170px}
+@media(max-width:760px){#tDate,#todayH,#tSum{padding-right:104px}.tSobre{width:96px;top:-10px}.tSobre img{width:96px}.tSobre figcaption{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.tSobre.bob img{animation:none}}
 /* feedback */
 .fbgrid{align-items:start}
 .fbq{font-family:"Times New Roman",Times,serif;font-size:22px;line-height:1.25;margin:6px 0 2px}
@@ -313,6 +324,7 @@ body.ondesk .wrap>header{display:none}
     </nav>
     <div class="deskmain">
     <section class="view" data-view="today" aria-labelledby="todayH">
+      <figure class="tSobre" aria-hidden="true"><img id="tSobreImg" src="desk-sobre-wave.svg" alt="" width="220" height="190"><figcaption id="tSobreLine">Hi, Alex.</figcaption></figure>
       <p class="tdate" id="tDate"></p>
       <h1 class="th1" id="todayH">Hello, Alex.</h1>
       <p class="tsum" id="tSum">Opening the desk…</p>
@@ -871,6 +883,10 @@ function renderToday(){
     if(old&&lastWeekly.recipients&&lastWeekly.recipients.length)need.push(['y','Weekly email not sent this week',`“The week’s words” to ${lastWeekly.recipients.length} ${lastWeekly.recipients.length===1?'person':'people'}`,'posts','Prepare'])}
   need.push(['g','Post today’s first line on X','Line I only, never the answer','posts','Write']);
   $('tNeedN').textContent=need.length>1?nWord(need.length-1,'thing')+' and today’s post':'just today’s post';
+  {const hr=new Date().getHours(),red=need.some(n=>n[0]==='r'),busy=need.length>1;
+   const [pose,line]=hr>=23||hr<5?['sleep','Late one. Get some rest.']:red?['peek','Something needs a look.']:busy?['shy',`${nWord(need.length-1,'thing')} to do.`]:['wave','All caught up!'];
+   const im=$('tSobreImg');if(im&&!im.src.endsWith(`desk-sobre-${pose}.svg`))im.src=`desk-sobre-${pose}.svg`;$('tSobreLine').textContent=line;
+   const f=document.querySelector('.tSobre');if(f&&!f.dataset.bobbed){f.dataset.bobbed='1';f.classList.add('bob')}}
   $('tNeeds').innerHTML=need.map(([k,a,b,g,btn])=>`<div class="need"><i class="dot ${k}" aria-hidden="true"></i><div><b>${esc(a)}</b><span>${esc(b)}</span></div><a class="btn" href="#${g}" data-go="${g}">${esc(btn)}</a></div>`).join('');
   $('flBadge').textContent=data.pending.length;$('flBadge').classList.toggle('hidden',!data.pending.length);
   // week
