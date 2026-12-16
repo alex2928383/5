@@ -29,10 +29,38 @@ input:focus-visible,button:focus-visible,a:focus-visible,textarea:focus-visible{
 .btn:hover:not(:disabled){background:#000;color:#fff}
 .btn.dark{background:var(--ink);color:#fff}.btn.dark:hover:not(:disabled){background:#333}
 .btn:disabled{opacity:.4;cursor:default}
-.gate{max-width:440px;margin:0 auto;border:1px solid var(--ink);box-shadow:0 0 0 1px #000,0 20px 40px rgba(0,0,0,.12);padding:40px 40px 36px;text-align:center}
-.gate form{display:flex;gap:12px;align-items:flex-end;margin-top:20px}
-.gate label{flex:1;text-align:left}
-.gate input{width:100%}
+/* sign-in: split screen */
+body:not(.ondesk){padding:0}
+body:not(.ondesk) .wrap{max-width:none}
+body:not(.ondesk) .wrap>header{display:none}
+.gate{display:grid;grid-template-columns:46% 1fr;min-height:100vh;min-height:100dvh;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.gpanel{background:#0a0a0a;color:#fff;padding:56px;display:flex;flex-direction:column}
+.gbrand{display:flex;align-items:center;gap:12px;font-family:"Times New Roman",Times,serif;font-size:17px;letter-spacing:3px}
+.gicon{position:relative;width:36px;height:36px;border-radius:8px;background:#1c1c1c;flex:none}
+.gicon i{position:absolute;left:6px;height:2px;border-radius:1px;background:#fff}
+.gicon i:nth-child(1){top:9px;width:26px}.gicon i:nth-child(2){top:13.5px;width:22px}.gicon i:nth-child(3){top:18px;width:17px;background:#FFE14D}.gicon i:nth-child(4){top:22.5px;width:13px}.gicon i:nth-child(5){top:27px;width:9px}
+.gwedge{margin-top:auto;display:flex;flex-direction:column;gap:14px}
+.gwedge i{display:block;height:8px;border-radius:1px;background:#fff;opacity:.9}
+.gwedge i:nth-child(1){width:300px}.gwedge i:nth-child(2){width:249px}.gwedge i:nth-child(3){width:198px;height:14px;border-radius:7px;background:#FFE14D;opacity:1}.gwedge i:nth-child(4){width:147px}.gwedge i:nth-child(5){width:96px}
+.gline{font-family:"Times New Roman",Times,serif;font-size:clamp(28px,3.2vw,40px);line-height:1.1;margin:40px 0 0;max-width:13em}
+.gsites{font-size:14px;color:#a3a3a3;margin:14px 0 0}
+.gformside{display:flex;align-items:center;justify-content:center;padding:40px 24px;background:#fff}
+.gate form{width:100%;max-width:360px;display:flex;flex-direction:column}
+.gate h2{font-family:"Times New Roman",Times,serif;font-weight:400;font-size:34px;line-height:1.1;margin:0}
+.ghelp{font-size:15px;color:var(--muted);margin:6px 0 22px}
+.gl{font-size:13px;font-weight:600;margin-bottom:7px}
+.gfield{display:flex;align-items:center;height:48px;border:1px solid #d4d4d4;border-radius:8px;background:#fff;padding:0 6px 0 14px}
+.gfield:focus-within{border-color:#0a0a0a;box-shadow:0 0 0 3px rgba(10,10,10,.08)}
+.gate .gfield input{flex:1;border:0;padding:0;height:100%;font:16px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;outline:none}
+.gate .gfield input:focus-visible{outline:none}
+#passShow{border:0;background:none;font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--muted);min-height:40px;padding:0 10px;cursor:pointer;border-radius:6px}
+#passShow:hover{color:#0a0a0a}
+.gbtn{margin-top:22px;height:48px;border:0;border-radius:8px;background:#0a0a0a;color:#fff;font:600 15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+.gbtn:hover{background:#333}
+.gate .msg{font-style:normal;font-size:14px;margin:12px 0 0}
+.gate .msg.bad{color:#b42318}
+.gnote{font-size:12.5px;color:var(--muted);line-height:1.5;margin:8px 0 0}
+@media(max-width:760px){.gate{grid-template-columns:1fr;grid-template-rows:auto 1fr}.gpanel{padding:22px 22px 26px}.gwedge{display:none}.gline{font-size:24px;margin-top:22px}.gsites{font-size:13px;margin-top:8px}.gformside{align-items:flex-start;padding:30px 22px}}
 .msg{font-style:italic;color:var(--muted);font-size:.92rem;min-height:1.5em;margin-top:12px}
 .figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--ink);border-bottom:1px solid var(--line);margin-bottom:44px}
 .figs div{padding:16px 10px;text-align:center}
@@ -80,7 +108,7 @@ td.n{white-space:nowrap}
 .uletter.open .ubody{max-height:none}
 .top{display:flex;justify-content:flex-end;margin-bottom:10px}
 .hidden{display:none}
-@media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.letter{padding:24px 20px}.gate{padding:30px 22px}.gate form{flex-wrap:wrap}
+@media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.letter{padding:24px 20px}
   table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid #eee}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--muted);font-size:.68rem;letter-spacing:1px;text-transform:uppercase;padding-top:2px}}
 .sched tr.auto td{color:#555}
 @media(max-width:600px){.sched td:empty{display:none}}
@@ -186,14 +214,24 @@ body.ondesk .wrap>header{display:none}
   <div class="sub">The editor’s desk · Fewer Lines and Unsaid Letters · private</div></header>
   <main>
 
-  <section id="gateView" class="gate">
-    <span class="label">For the editor only</span>
-    <h2 style="margin-top:6px">Open the desk</h2>
-    <form id="gateForm" autocomplete="off">
-      <label><span class="label">Passphrase</span><input id="pass" type="password" autocomplete="current-password" required></label>
-      <button class="btn dark" type="submit">Open</button>
-    </form>
-    <p class="msg" id="gateMsg" role="status" aria-live="polite"></p>
+  <section id="gateView" class="gate" aria-label="Sign in">
+    <div class="gpanel">
+      <div class="gbrand"><span class="gicon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>THE DESK</div>
+      <div class="gwedge" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="gline">Every word and every letter, in one place.</p>
+      <p class="gsites">Fewer Lines · Unsaid Letters</p>
+    </div>
+    <div class="gformside">
+      <form id="gateForm" autocomplete="off">
+        <h2>Sign in</h2>
+        <p class="ghelp">Enter your passphrase to open the desk.</p>
+        <label for="pass" class="gl">Passphrase</label>
+        <div class="gfield"><input id="pass" type="password" autocomplete="current-password" required><button type="button" id="passShow" aria-controls="pass" aria-pressed="false">Show</button></div>
+        <button class="gbtn" type="submit">Open the desk</button>
+        <p class="msg" id="gateMsg" role="status" aria-live="polite"></p>
+        <p class="gnote">Only for the editor. You stay signed in until you close this tab or press Lock.</p>
+      </form>
+    </div>
   </section>
 
   <div id="deskView" class="hidden desk">
@@ -924,13 +962,14 @@ function startLive(){clearInterval(statsTimer);statsTimer=setInterval(tick,60000
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 function show(desk){$('gateView').classList.toggle('hidden',desk);$('deskView').classList.toggle('hidden',!desk);document.body.classList.toggle('ondesk',desk);if(desk){let v='today';try{v=localStorage.getItem('fl_desk_view')||'today'}catch(_){}go(location.hash.slice(1)||v,false)}}
 async function open(){
-  $('gateMsg').textContent='Opening…';
+  $('gateMsg').classList.remove('bad');$('gateMsg').textContent='Opening…';
   try{await load();try{sessionStorage.setItem('fl_desk',pass)}catch(_){}show(true);$('gateMsg').textContent='';loadStats().catch(err=>{$('statsWhen').textContent=err.message});startLive()}
-  catch(err){pass='';try{sessionStorage.removeItem('fl_desk')}catch(_){}show(false);$('gateMsg').textContent=err.message}
+  catch(err){pass='';try{sessionStorage.removeItem('fl_desk')}catch(_){}show(false);$('gateMsg').classList.add('bad');$('gateMsg').textContent=err.message}
 }
-$('gateForm').addEventListener('submit',e=>{e.preventDefault();pass=$('pass').value;$('pass').value='';open()});
+$('passShow').onclick=()=>{const i=$('pass'),on=i.type==='password';i.type=on?'text':'password';$('passShow').textContent=on?'Hide':'Show';$('passShow').setAttribute('aria-pressed',on);i.focus()};
+$('gateForm').addEventListener('submit',e=>{e.preventDefault();pass=$('pass').value;$('pass').value='';$('pass').type='password';$('passShow').textContent='Show';$('passShow').setAttribute('aria-pressed','false');open()});
 $('refresh').onclick=()=>Promise.all([load(),loadStats(),loadTodayLetters(true)]).catch(err=>alertish(err));
-$('lock').onclick=()=>{clearInterval(statsTimer);pass='';data=null;stats=null;try{sessionStorage.removeItem('fl_desk')}catch(_){}show(false);$('gateMsg').textContent='Locked.'};
+$('lock').onclick=()=>{clearInterval(statsTimer);pass='';data=null;stats=null;try{sessionStorage.removeItem('fl_desk')}catch(_){}show(false);$('gateMsg').classList.remove('bad');$('gateMsg').textContent='Locked.'};
 function alertish(err){document.querySelector('.view:not([hidden])').insertAdjacentHTML('afterbegin',`<p class="msg">${esc(err.message)}</p>`)}
 if(pass)open();
 }
