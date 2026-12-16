@@ -140,6 +140,19 @@ table.words td.n,table.words th.n{text-align:right;font-variant-numeric:tabular-
 :root{--y:#FFE14D;--soft:#F7F7F5;--hair:#e5e5e5;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 mark.hlm{color:#0a0a0a;background:linear-gradient(100deg,rgba(255,225,77,0) .6%,var(--y) 2.4%,var(--y) 96%,rgba(255,225,77,0) 99%);border-radius:.5em .25em .45em .2em;padding:.04em .16em}
 
+
+/* feedback */
+.fbgrid{align-items:start}
+.fbq{font-family:"Times New Roman",Times,serif;font-size:22px;line-height:1.25;margin:6px 0 2px}
+.fbbar{display:grid;grid-template-columns:minmax(0,1fr) 120px 44px;gap:10px;align-items:center;font:14px var(--sans);margin:7px 0}
+.fbbar i{display:block;height:9px;background:#eee}.fbbar i b{display:block;height:9px;background:var(--ink)}
+.fbbar span:last-child{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.fbcm{font:14px/1.45 var(--sans);padding:8px 0;border-bottom:1px solid var(--hair)}.fbcm em{font-style:normal;color:var(--muted);font-size:12px;display:block}
+.fbctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;font-family:var(--sans)}
+.fbctl select,.fbctl input{font:15px var(--sans);min-height:40px;border:1px solid var(--hair);border-radius:8px;padding:0 10px;background:#fff;min-width:0;flex:1 1 220px}
+.fbctl button{font:600 13px var(--sans);min-height:40px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:#fff;padding:0 14px;cursor:pointer}
+.fbctl button.ghost{background:#fff;color:var(--ink)}
+.fbsite{font:11px var(--sans);letter-spacing:2px;color:var(--muted)}
 /* visitor map */
 .mapbar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin:0 0 12px;font-family:var(--sans)}
 .mrange{display:inline-flex;border:1px solid var(--hair);border-radius:8px;overflow:hidden;background:#fff}
@@ -277,6 +290,7 @@ body.ondesk .wrap>header{display:none}
       <nav class="snav" aria-label="Sections">
         <a href="#today" data-go="today"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg><span>Today</span></a>
         <a href="#map" data-go="map"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg><span>Visitor map</span></a>
+        <a href="#feedback" data-go="feedback"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Feedback</span></a>
         <div class="sgroup"><mark class="hlm">FEWER</mark> LINES</div>
         <a href="#cal" data-go="cal"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendar</span></a>
         <a href="#inbox" data-go="inbox"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 10h13M4 14h10M4 18h6"/></svg><span>Inbox &amp; queue</span><b class="sbadge hidden" id="flBadge"></b></a>
@@ -323,6 +337,15 @@ body.ondesk .wrap>header{display:none}
         <div class="tcard"><div class="thead"><h2>Just arrived</h2><span class="meta">updates every minute</span></div><div id="mapFeed"></div></div>
       </div>
       <p class="meta" id="mapNote">Country only. No addresses, cities or IP numbers are kept. Each person counts once a day.</p>
+    </section>
+    <section class="view" data-view="feedback" hidden aria-labelledby="fbH">
+      <p class="kick">BOTH SITES · ONE QUIET QUESTION</p>
+      <h1 class="th1" id="fbH">What people tell you</h1>
+      <p class="tsum">One question at a time, inside the page. Each visitor sees it at most once a month.</p>
+      <div class="tgrid fbgrid">
+        <div class="tcard" id="fbFL"><p class="meta">Loading…</p></div>
+        <div class="tcard" id="fbUN"><p class="meta">Loading…</p></div>
+      </div>
     </section>
     <section class="view" data-view="inbox" hidden>
       <p class="kick"><mark class="hlm">FEWER</mark> LINES</p>
@@ -710,7 +733,7 @@ $('xPrep').onclick=async()=>{
 
 /* ---------- Two sites, two tabs ---------- */
 /* ---------- the sidebar: one view at a time, kept in the address (#today, #cal, #letters …) ---------- */
-const VIEWS=['today','map','inbox','cal','pop','posts','numbers','letters','ujoin'];
+const VIEWS=['today','map','feedback','inbox','cal','pop','posts','numbers','letters','ujoin'];
 const ALIAS={reported:['letters','reported'],shelves:['letters','unsorted'],unsaid:['letters'],stats:['numbers'],ujoin:['ujoin']};
 const FLV=['inbox','cal','pop','posts','numbers'],UV=['letters','ujoin'];
 let curView='today';
@@ -725,7 +748,7 @@ function go(name,keepHash){
   curView=v;closeMore();
   try{localStorage.setItem('fl_desk_view',name)}catch(_){}
   if(!keepHash)history.replaceState(null,'',location.pathname+'#'+name);
-  if(pass){if(v==='map')loadMap();if(v==='letters')loadUnsaid(uv||(uFirst?'recent':undefined));if(v==='today'){renderToday();loadTodayLetters()}}
+  if(pass){if(v==='map')loadMap();if(v==='feedback')loadFeedback();if(v==='letters')loadUnsaid(uv||(uFirst?'recent':undefined));if(v==='today'){renderToday();loadTodayLetters()}}
   window.scrollTo(0,0);
 }
 document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();go(a.dataset.go)});
@@ -733,6 +756,37 @@ window.addEventListener('hashchange',()=>go(location.hash.slice(1),true));
 $('moreBtn').onclick=()=>{const o=!$('side').classList.contains('open');$('side').classList.toggle('open',o);$('moreBtn').setAttribute('aria-expanded',o?'true':'false')};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('side').classList.contains('open')){closeMore();$('moreBtn').focus()}});
 
+
+
+/* ---------- Feedback: one quiet question per site ---------- */
+async function loadFeedback(){
+  const sites=[['fbFL','Fewer Lines',(n,b)=>rpc(n,{p_key:pass,...b})],['fbUN','Unsaid',(n,b)=>upass?urpc(n,{p_key:upass,...b}):Promise.reject(new Error('Unsaid is not signed in. Lock and sign in again.'))]];
+  await Promise.all(sites.map(async([id,name,call])=>{
+    const el=$(id);
+    try{
+      const r=await call('admin_polls',{});if(!r||r.error)throw new Error((r&&r.error)||'Could not load.');
+      const qs=r.questions||[],act=qs.find(q=>q.active);
+      let h=`<div class="fbsite">${esc(name.toUpperCase())}</div>`;
+      if(act){
+        const tot=+act.total||0,c=act.counts||{};
+        h+=`<p class="fbq">${esc(act.question)}</p><p class="meta">Asking now · ${tot} ${tot===1?'answer':'answers'}</p>`+
+          act.options.map(o=>{const n=+c[o]||0,p=tot?Math.round(n/tot*100):0;return `<div class="fbbar"><span>${esc(o)}</span><i><b style="width:${p}%"></b></i><span>${p}%</span></div>`}).join('');
+        const cm=act.comments||[];
+        if(cm.length)h+=`<div class="thead" style="margin-top:14px"><h2>Comments</h2></div>`+cm.map(x=>`<div class="fbcm">${esc(x.comment)}<em>${esc(x.answer)} · ${esc(fmtWhen(x.at))}</em></div>`).join('');
+      }else h+=`<p class="fbq">Not asking anything right now.</p>`;
+      const past=qs.filter(q=>!q.active&&+q.total>0);
+      if(past.length)h+=`<div class="thead" style="margin-top:14px"><h2>Earlier questions</h2></div>`+past.map(q=>`<div class="fbcm">${esc(q.question)}<em>${q.total} answers · top: ${esc(Object.entries(q.counts||{}).sort((a,b)=>b[1]-a[1])[0]?.[0]||'—')}</em></div>`).join('');
+      h+=`<div class="fbctl"><select aria-label="Question to ask on ${esc(name)}">`+qs.map(q=>`<option value="${q.id}"${q.active?' selected':''}>${esc(q.question)}</option>`).join('')+`</select><button type="button" data-a="use">Ask this</button><button type="button" class="ghost" data-a="pause">Pause</button></div>`+
+        `<div class="fbctl"><input placeholder="Write your own question" maxlength="120" data-f="q"><input placeholder="Answers, separated by commas" data-f="o"><button type="button" class="ghost" data-a="add">Add and ask</button></div><p class="meta" data-f="msg"></p>`;
+      el.innerHTML=h;
+      const msg=t=>{el.querySelector('[data-f=msg]').textContent=t};
+      el.querySelector('[data-a=use]').onclick=async()=>{try{const x=await call('admin_set_poll',{p_qid:+el.querySelector('select').value});if(x&&x.error)throw new Error(x.error);loadFeedback()}catch(e){msg(e.message)}};
+      el.querySelector('[data-a=pause]').onclick=async()=>{try{const x=await call('admin_set_poll',{p_qid:null});if(x&&x.error)throw new Error(x.error);loadFeedback()}catch(e){msg(e.message)}};
+      el.querySelector('[data-a=add]').onclick=async()=>{const q=el.querySelector('[data-f=q]').value,o=el.querySelector('[data-f=o]').value.split(',').map(x=>x.trim()).filter(Boolean);
+        try{const x=await call('admin_add_poll',{p_question:q,p_options:o});if(x&&x.error)throw new Error(x.error);loadFeedback()}catch(e){msg(e.message)}};
+    }catch(e){el.innerHTML=`<div class="fbsite">${esc(name.toUpperCase())}</div><p class="meta">${esc(e.message)}</p>`}
+  }));
+}
 
 /* ---------- Visitor map (country only) ---------- */
 let geo=null,mapDays=1,mapBusy=false,lastTop='';

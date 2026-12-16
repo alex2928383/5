@@ -295,6 +295,16 @@ html:root[data-theme=dark] .btn.dark{background:var(--ink)!important;color:#0e0e
 .veil{background:rgba(255,255,255,.995)}html:root[data-theme=dark] .veil{background:rgba(14,14,15,.995)}
 .rlinks{display:flex;justify-content:center;gap:18px;margin-top:4px}
 .linkish{background:none;border:0;font:inherit;font-size:.95rem;color:var(--ink);text-decoration:underline;text-underline-offset:4px;padding:12px 6px;min-height:44px;cursor:pointer}
+/* a quiet question: inside the result, never a pop-up */
+.qpoll{margin:22px auto 0;padding-top:16px;border-top:1px solid var(--line);max-width:420px;text-align:center}
+.qpoll .qk{margin:0;font-size:.66rem;letter-spacing:2px;color:var(--muted)}
+.qpoll .qq{margin:4px 0 10px;font-size:1.02rem}.qpoll .qq.it{font-style:italic;font-size:.98rem}
+.qpoll .qo{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.qpoll .qo button{font:inherit;font-size:.86rem;padding:7px 13px;min-height:36px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer}
+.qpoll .qo button:hover{border-color:var(--ink)}.qpoll .qo button.on{background:var(--ink);color:#fff;border-color:var(--ink)}html:root[data-theme=dark] .qpoll .qo button.on{color:#0e0e0f}
+.qpoll .qn{margin:8px 0 0;font-size:.76rem;color:var(--muted)}
+.qpoll form{display:flex;gap:8px;margin-top:4px}.qpoll input{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.qpoll form button{font:inherit;font-size:.8rem;letter-spacing:1px;padding:0 14px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
 .rmore{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:14px;padding-top:6px;border-top:1px solid var(--line);color:var(--line)}
 #others{margin-top:10px}
 :root[data-theme=dark] .wrow i{background:#333}:root[data-theme=dark] .wrow i.seen{background:var(--ink)}:root[data-theme=dark] .wrow i.hit{background:#FFE14D}
@@ -472,6 +482,27 @@ async function rpc(name,body={}){
   const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(_){}
   if(!r.ok)throw new Error((j&&j.message)||'Something went wrong.');
   return j;
+}
+/* A quiet question: once a month, inside the result, never a pop-up. */
+let pollQ;
+async function quietPoll(host){
+  try{
+    if(Date.now()-(+localStorage.getItem('fl_poll_seen')||0)<30*864e5)return;
+    if(pollQ===undefined)pollQ=await rpc('get_poll');
+    const q=pollQ;if(!q||!q.id||!host.isConnected||host.querySelector('.qpoll'))return;
+    localStorage.setItem('fl_poll_seen',String(Date.now()));
+    const box=document.createElement('div');box.className='qpoll';
+    box.innerHTML=`<p class="qk">ONE QUICK QUESTION</p><p class="qq">${esc(q.question)}</p><div class="qo">${q.options.map(o=>`<button type="button">${esc(o)}</button>`).join('')}</div><p class="qn">Optional · tap one, or just scroll past</p>`;
+    host.appendChild(box);
+    box.querySelectorAll('.qo button').forEach(b=>b.onclick=async()=>{
+      const ans=b.textContent;box.querySelectorAll('.qo button').forEach(x=>x.disabled=true);b.classList.add('on');
+      try{await rpc('answer_poll',{p_qid:q.id,p_answer:ans})}catch(_){}
+      box.innerHTML=`<p class="qk">ONE QUICK QUESTION</p><p class="qq it">Thank you. That helps more than you know.</p><form><input maxlength="200" placeholder="Anything else? (optional)" aria-label="Anything else? (optional)"><button>Send</button></form>`;
+      box.querySelector('form').onsubmit=async e=>{e.preventDefault();const v=box.querySelector('input').value.trim();if(!v)return;
+        try{await rpc('answer_poll',{p_qid:q.id,p_answer:ans,p_comment:v})}catch(_){}
+        box.querySelector('form').outerHTML='<p class="qn">Sent. Thank you.</p>'};
+    });
+  }catch(_){}
 }
 async function insert(table,row){
   const r=await fetch(`${API}/rest/v1/${table}`,{method:'POST',headers:{...H,Prefer:'return=minimal'},body:JSON.stringify(row)});
@@ -828,6 +859,7 @@ async function end(){
     if($('shareBtn'))$('shareBtn').onclick=async()=>{try{await navigator.share({text:shareText()});countShare('share');$('copied').textContent='shared.'}catch(e){if(e&&e.name!=='AbortError')$('copied').textContent='Sharing didn’t open. Use Copy instead.'}};
     if($('saveImg'))$('saveImg').onclick=async()=>{try{const m=await saveImage();if(m)$('copied').textContent=m}catch(_){$('copied').textContent='The image couldn’t be made here. Use Copy instead.'}};
     if($('copy'))$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText());countShare('copy');$('copied').textContent='copied.'}catch(_){$('copied').textContent='copying isn’t allowed here; select the text instead.'}};
+    if(!draft)quietPoll(a);
     $('closeV').onclick=closeVeil;$('onward').onclick=closeVeil;if($('toPast'))$('toPast').onclick=closeVeil;
     if($('endJoin'))wireJoin('endJoin','endEmail','endMsg','end_screen');
   });
