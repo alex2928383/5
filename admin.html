@@ -139,6 +139,31 @@ table.words td.n,table.words th.n{text-align:right;font-variant-numeric:tabular-
 /* ---------- the desk, redesigned: a sidebar, one view at a time, Today first ---------- */
 :root{--y:#FFE14D;--soft:#F7F7F5;--hair:#e5e5e5;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 mark.hlm{color:#0a0a0a;background:linear-gradient(100deg,rgba(255,225,77,0) .6%,var(--y) 2.4%,var(--y) 96%,rgba(255,225,77,0) 99%);border-radius:.5em .25em .45em .2em;padding:.04em .16em}
+
+/* visitor map */
+.mapbar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin:0 0 12px;font-family:var(--sans)}
+.mrange{display:inline-flex;border:1px solid var(--hair);border-radius:8px;overflow:hidden;background:#fff}
+.mrange button{border:0;background:none;padding:0 14px;min-height:38px;font:13px var(--sans);cursor:pointer;color:var(--ink)}
+.mrange button.on{background:var(--ink);color:#fff}
+.mkey{display:flex;gap:16px;font-size:13px;color:var(--muted)}
+.mkey i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.ku{background:var(--ink)}.kf{background:var(--y);box-shadow:inset 0 0 0 1.5px #b08d00}
+.mapcard{padding:10px;margin-bottom:14px}
+.mapbox{position:relative}
+.wmap{display:block;width:100%;height:auto}
+.wmap .land path{fill:#e9e9e6;stroke:#fff;stroke-width:.5}
+.wmap .land path.has{fill:#cfcfc9}
+.wmap .land path:hover{fill:#bdbdb6}
+.wmap .du{fill:rgba(10,10,10,.82);stroke:#fff;stroke-width:1}
+.wmap .df{fill:rgba(255,225,77,.92);stroke:#b08d00;stroke-width:1}
+.wmap .pulse{fill:none;stroke:#0a0a0a;stroke-width:1.5;animation:mpulse 2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes mpulse{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(3.2)}}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:8px;padding:8px 0;border-bottom:1px solid var(--hair);font:14px var(--sans);align-items:center}
+.mrow.h{font-size:11px;letter-spacing:1px;color:var(--muted);border-bottom:1px solid var(--hair)}
+.mrow span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.mfeed{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--hair);font:14px var(--sans)}
+.mfeed em{font-style:normal;color:var(--muted);font-size:12.5px;white-space:nowrap}
+.mfeed i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
 body.ondesk{padding:0}
 body.ondesk .wrap{max-width:none}
 body.ondesk .wrap>header{display:none}
@@ -208,7 +233,7 @@ body.ondesk .wrap>header{display:none}
   .lrow{grid-template-columns:74px minmax(0,1fr)}.lf,.ls{display:none}
   .tweek{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:128px;overflow-x:auto;padding-bottom:4px}
 }
-@media(prefers-reduced-motion:reduce){.side{transition:none}}
+@media(prefers-reduced-motion:reduce){.side{transition:none}.wmap .pulse{animation:none}}
 </style>
 </head>
 <body>
@@ -251,6 +276,7 @@ body.ondesk .wrap>header{display:none}
       <div class="sbrand">THE DESK<span>Alex Martin · editor</span></div>
       <nav class="snav" aria-label="Sections">
         <a href="#today" data-go="today"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg><span>Today</span></a>
+        <a href="#map" data-go="map"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg><span>Visitor map</span></a>
         <div class="sgroup"><mark class="hlm">FEWER</mark> LINES</div>
         <a href="#cal" data-go="cal"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendar</span></a>
         <a href="#inbox" data-go="inbox"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 10h13M4 14h10M4 18h6"/></svg><span>Inbox &amp; queue</span><b class="sbadge hidden" id="flBadge"></b></a>
@@ -282,6 +308,21 @@ body.ondesk .wrap>header{display:none}
         <div class="tcard"><div class="thead"><h2>Latest letters</h2><a href="#letters" data-go="letters" class="meta">All letters</a></div><div id="tLetters"><p class="meta">Opening Unsaid…</p></div></div>
       </div>
       <div class="tcard"><div class="thead"><h2>Fewer Lines this week</h2><span class="meta" id="tWeekNote"></span></div><div class="tweek" id="tWeek"></div></div>
+    </section>
+    <section class="view" data-view="map" hidden aria-labelledby="mapH">
+      <p class="kick">BOTH SITES · LIVE</p>
+      <h1 class="th1" id="mapH">Who&#8217;s visiting</h1>
+      <p class="tsum" id="mapSum">Opening the map…</p>
+      <div class="mapbar">
+        <div class="mrange" role="group" aria-label="Time range"><button type="button" data-mdays="1" class="on">Today</button><button type="button" data-mdays="7">7 days</button><button type="button" data-mdays="30">30 days</button></div>
+        <div class="mkey"><span><i class="ku"></i>Unsaid Letters</span><span><i class="kf"></i>Fewer Lines</span></div>
+      </div>
+      <div class="tcard mapcard"><div id="mapBox" class="mapbox"></div></div>
+      <div class="tgrid">
+        <div class="tcard"><div class="thead"><h2>Top countries</h2><span class="meta" id="mapTopN"></span></div><div id="mapTop"></div></div>
+        <div class="tcard"><div class="thead"><h2>Just arrived</h2><span class="meta">updates every minute</span></div><div id="mapFeed"></div></div>
+      </div>
+      <p class="meta" id="mapNote">Country only. No addresses, cities or IP numbers are kept. Each person counts once a day.</p>
     </section>
     <section class="view" data-view="inbox" hidden>
       <p class="kick"><mark class="hlm">FEWER</mark> LINES</p>
@@ -669,7 +710,7 @@ $('xPrep').onclick=async()=>{
 
 /* ---------- Two sites, two tabs ---------- */
 /* ---------- the sidebar: one view at a time, kept in the address (#today, #cal, #letters …) ---------- */
-const VIEWS=['today','inbox','cal','pop','posts','numbers','letters','ujoin'];
+const VIEWS=['today','map','inbox','cal','pop','posts','numbers','letters','ujoin'];
 const ALIAS={reported:['letters','reported'],shelves:['letters','unsorted'],unsaid:['letters'],stats:['numbers'],ujoin:['ujoin']};
 const FLV=['inbox','cal','pop','posts','numbers'],UV=['letters','ujoin'];
 let curView='today';
@@ -684,13 +725,59 @@ function go(name,keepHash){
   curView=v;closeMore();
   try{localStorage.setItem('fl_desk_view',name)}catch(_){}
   if(!keepHash)history.replaceState(null,'',location.pathname+'#'+name);
-  if(pass){if(v==='letters')loadUnsaid(uv||(uFirst?'recent':undefined));if(v==='today'){renderToday();loadTodayLetters()}}
+  if(pass){if(v==='map')loadMap();if(v==='letters')loadUnsaid(uv||(uFirst?'recent':undefined));if(v==='today'){renderToday();loadTodayLetters()}}
   window.scrollTo(0,0);
 }
 document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();go(a.dataset.go)});
 window.addEventListener('hashchange',()=>go(location.hash.slice(1),true));
 $('moreBtn').onclick=()=>{const o=!$('side').classList.contains('open');$('side').classList.toggle('open',o);$('moreBtn').setAttribute('aria-expanded',o?'true':'false')};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('side').classList.contains('open')){closeMore();$('moreBtn').focus()}});
+
+
+/* ---------- Visitor map (country only) ---------- */
+let geo=null,mapDays=1,mapBusy=false,lastTop='';
+async function mapAssets(){
+  if(geo)return;
+  const[svg,g]=await Promise.all([fetch('desk-world.svg').then(r=>r.text()),fetch('desk-geo.json').then(r=>r.json())]);
+  geo=g;$('mapBox').innerHTML=svg;
+}
+const THE=['PH','US','GB','AE','NL','BS','GM','CZ','DO','CF','KM','MV','MH','SB'];const cnameIn=c=>(THE.includes(c)?'the ':'')+cname(c);
+const cname=c=>c==='??'?'Unknown':(geo&&geo.names[c])||c;
+const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+async function loadMap(){
+  if(mapBusy)return;mapBusy=true;
+  try{
+    await mapAssets();
+    const[f,u]=await Promise.all([rpc('admin_geo',{p_key:pass,p_days:mapDays}).catch(e=>({error:e.message})),upass?urpc('admin_geo',{p_key:upass,p_days:mapDays}).catch(e=>({error:e.message})):Promise.resolve({error:'no session'})]);
+    const F=(f&&f.countries)||{},U=(u&&u.countries)||{};
+    const codes=[...new Set([...Object.keys(F),...Object.keys(U)])];
+    const rows=codes.map(c=>({c,u:U[c]||0,f:F[c]||0})).sort((a,b)=>(b.u+b.f)-(a.u+a.f));
+    const tu=rows.reduce((a,r)=>a+r.u,0),tf=rows.reduce((a,r)=>a+r.f,0),known=rows.filter(r=>r.c!=='??');
+    const svg=$('mapBox').querySelector('svg');
+    svg.querySelectorAll('.land path').forEach(p=>p.classList.toggle('has',!!(F[p.dataset.c]||U[p.dataset.c])));
+    const max=Math.max(1,...rows.map(r=>Math.max(r.u,r.f))),R=n=>4+16*Math.sqrt(n/max);
+    const newest=[...((u&&u.recent)||[]).map(x=>({...x,s:'u'})),...((f&&f.recent)||[]).map(x=>({...x,s:'f'}))].sort((a,b)=>new Date(b.at)-new Date(a.at));
+    const fresh=newest[0]&&Date.now()-new Date(newest[0].at)<10*60000?newest[0]:null;
+    let dots='';
+    for(const r of known){const p=geo.cen[r.c];if(!p)continue;
+      const du=r.u?`<circle class="du" cx="${p[0]-(r.f?3:0)}" cy="${p[1]}" r="${R(r.u).toFixed(1)}"><title>${esc(cname(r.c))}: ${r.u} on Unsaid</title></circle>`:'';
+      const df=r.f?`<circle class="df" cx="${p[0]+(r.u?3:0)}" cy="${p[1]}" r="${R(r.f).toFixed(1)}"><title>${esc(cname(r.c))}: ${r.f} on Fewer Lines</title></circle>`:'';
+      dots+=r.u>=r.f?du+df:df+du}
+    if(fresh&&geo.cen[fresh.country]){const p=geo.cen[fresh.country];dots+=`<circle class="pulse" cx="${p[0]}" cy="${p[1]}" r="6"/>`}
+    svg.querySelector('.dots').innerHTML=dots;
+    const when=mapDays===1?'today':`in the last ${mapDays} days`;
+    const since=[f&&f.tracking_since,u&&u.tracking_since].filter(Boolean).sort()[0];
+    $('mapSum').textContent=tu+tf?`${nWord(tu+tf,'visitor')} ${when} from ${(known.length===1?'1 country':known.length+' countries')}: ${tu} on Unsaid, ${tf} on Fewer Lines.`+(rows[0]&&rows[0].c!=='??'?` Most are in ${cnameIn(rows[0].c)}.`:'')
+      :`No visitors recorded ${when} yet. The map started counting ${since?fmtWhen(since):'just now'}, so it fills up as people arrive.`;
+    $('mapTopN').textContent=known.length?(known.length===1?'1 country':known.length+' countries'):'';
+    $('mapTop').innerHTML=rows.length?`<div class="mrow h"><span>COUNTRY</span><span>UNSAID</span><span>FEWER L.</span></div>`+rows.slice(0,10).map(r=>`<div class="mrow"><span>${esc(cname(r.c))}</span><span>${r.u||'—'}</span><span>${r.f||'—'}</span></div>`).join(''):'<p class="meta">Nobody yet.</p>';
+    $('mapFeed').innerHTML=newest.length?newest.slice(0,8).map(x=>`<div class="mfeed"><span><i class="${x.s==='u'?'ku':'kf'}"></i>${x.country?'Someone in '+esc(cnameIn(x.country)):'Someone (country unknown)'} opened ${x.s==='u'?'Unsaid':'Fewer Lines'}</span><em>${esc(ago(x.at))}</em></div>`).join(''):'<p class="meta">Waiting for the first visitor.</p>';
+    const errs=[f&&f.error&&'Fewer Lines',u&&u.error&&'Unsaid'].filter(Boolean);
+    $('mapNote').textContent='Country only. No addresses, cities or IP numbers are kept. Each person counts once a day.'+(errs.length?` (${errs.join(' and ')} could not be reached: try Refresh.)`:'');
+  }catch(e){$('mapSum').textContent='The map could not load: '+e.message}
+  finally{mapBusy=false}
+}
+document.querySelectorAll('[data-mdays]').forEach(b=>b.onclick=()=>{mapDays=+b.dataset.mdays;document.querySelectorAll('[data-mdays]').forEach(x=>x.classList.toggle('on',x===b));loadMap()});
 
 /* ---------- Today: the briefing ---------- */
 let uCounts=null,lastWeekly=null,tLetters=null,tLettersAt=0;
@@ -967,6 +1054,7 @@ async function tick(){
         .map(([n,t])=>`<div><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join('');
       if(o.pending.length!==data.pending.length&&!document.querySelector('.letter .result:not(:empty)')){data=o;nextDay=o.next_free_day;render()}}
     await loadStats();
+    if(curView==='map')loadMap();
   }catch(_){}
 }
 let rsz;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(stats)$('sDays').innerHTML=dayChart(stats.days)},200)});
