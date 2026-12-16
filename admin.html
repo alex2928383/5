@@ -833,7 +833,7 @@ async function loadTodayLetters(force){
 function paintTodayLetters(){
   const L=tLetters||[];
   $('tLetters').innerHTML=L.length?L.map(l=>{
-    const kind=l.private?`Private · ${l.open_mode==='date'?'opens on a date':l.open_mode==='once'?'read once':'keep open'}`:'Mailbox';
+    const kind=l.private?`Private · ${l.open_mode==='date'?opensOn(l):l.open_mode==='once'?'read once':'keep open'}`:'Mailbox';
     const st=l.private?(l.opened_at?'opened':'not opened yet'):(l.felt?`felt ${l.felt}×`:'');
     return `<a class="lrow" href="#letters" data-go="letters"><span class="lt">${esc(manila(l.created_at))}</span><span class="lk">${esc(kind)}${l.hidden?' · hidden':''}${l.report_count>0?' · reported':''}</span><span class="lf">${esc(FEEL[l.feeling]||'—')}</span><span class="ls">${esc(st)}</span></a>`}).join('')
     :'<p class="meta">No letters yet today.</p>';
@@ -848,6 +848,7 @@ async function urpc(name,body){
 }
 let uView='reported',uFirst=true;
 const USHELVES=[['','Not on a shelf (Anything only)'],['missing','Missing someone'],['love','Love'],['family','Family'],['thanks','Thank you'],['sorry','I’m sorry'],['goodbye','Goodbye']];
+const opensOn=l=>{if(!l.open_after)return 'opens on a date';const d=new Date(l.open_after+'T12:00:00');const y=d.getFullYear()!==new Date().getFullYear();return 'sealed until '+d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:y?'numeric':undefined})};
 const manila=x=>new Date(x).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 async function loadUnsaid(view){
   if(view)uView=view;
@@ -860,7 +861,7 @@ async function loadUnsaid(view){
   $('uCounts').textContent=`${c.total} letters · ${c.today} today · ${c.searches_24h} name searches in the last 24 hours${c.searches_found_24h!=null?` (${c.searches_found_24h} found letters, ${c.searches_empty_24h} found none; ${c.nomatch_reads_24h||0} letters read after an empty search)`:''} · ${c.reads_24h||0} letters read on the shelves and ${c.felt_24h||0} “I felt this” in the last 24 hours · ${c.private||0} sent by private link · ${c.reported} reported · ${c.hidden} hidden`;
   const L=o.letters||[];
   list.innerHTML=L.length?L.map(l=>`<div class="uletter${l.hidden?' ishidden':''}" data-uid="${esc(l.id)}">
-      <div class="uhead"><span>To ${esc(l.recipient||'—')} · ${esc(manila(l.created_at))}</span><span>${l.hidden?'<span class="tag on">Hidden</span> ':''}${l.report_count>0?`<span class="tag on">Reported ${esc(l.report_count)}×</span>`:''}${l.felt>0?` <span class="tag">Felt ${esc(l.felt)}×</span>`:''}${l.private?` <span class="tag">Private link${l.open_mode==='once'?', read once':l.open_mode==='date'?', dated':''}${l.opened_at?', opened':', not opened yet'}</span>`:''}</span></div>
+      <div class="uhead"><span>To ${esc(l.recipient||'—')} · written ${esc(manila(l.created_at))}</span><span>${l.hidden?'<span class="tag on">Hidden</span> ':''}${l.report_count>0?`<span class="tag on">Reported ${esc(l.report_count)}×</span>`:''}${l.felt>0?` <span class="tag">Felt ${esc(l.felt)}×</span>`:''}${l.private?` <span class="tag">Private link${l.open_mode==='once'?', read once':l.open_mode==='date'?', '+opensOn(l):''}${l.opened_at?', opened':', not opened yet'}</span>`:''}</span></div>
       <div class="ubody">${esc(l.content)}</div>
       <div class="row">${(l.content||'').length>420?'<button class="btn" type="button" data-umore>Show all</button>':''}
         ${l.hidden?'<button class="btn" type="button" data-uhide="0">Unhide</button>':'<button class="btn dark" type="button" data-uhide="1">Hide</button>'}
