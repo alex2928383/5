@@ -272,11 +272,11 @@ body.ondesk .wrap>header{display:none}
         <p class="msg" id="gateMsg" role="status" aria-live="polite"></p>
         <p class="gnote">Only for the editor. After your passphrase, we&#8217;ll send a code to your phone.</p>
       </form>
-      <form id="codeForm" class="hidden" autocomplete="off">
+      <form id="codeForm" class="hidden" autocomplete="off" novalidate>
         <h2>Check your phone</h2>
-        <p class="ghelp">We sent a 6-digit code to your phone. It works for about 5 minutes.</p>
+        <p class="ghelp">We sent a 6-digit code to your phone. It works for about 10 minutes.</p>
         <label for="code" class="gl">Sign-in code</label>
-        <div class="gfield"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" required></div>
+        <div class="gfield"><input id="code" inputmode="numeric" autocomplete="one-time-code" aria-describedby="codeMsg"></div>
         <button class="gbtn" type="submit">Verify and open</button>
         <p class="msg" id="codeMsg" role="status" aria-live="polite"></p>
         <p class="gnote"><button type="button" class="glink" id="codeResend">Send a new code</button> · <button type="button" class="glink" id="codeBack">Use a different passphrase</button></p>
@@ -1137,7 +1137,7 @@ $('gateForm').addEventListener('submit',async e=>{e.preventDefault();
   finally{b.disabled=false}
 });
 $('codeForm').addEventListener('submit',async e=>{e.preventDefault();
-  const code=$('code').value.replace(/\D/g,'');if(code.length!==6){codeMsg('Type the 6 digits from your phone.',true);return}
+  const digits=$('code').value.replace(/\D/g,''),code=digits.slice(-6);if(code.length!==6){codeMsg('Type the 6 digits from your phone.',true);return}
   codeMsg('Checking…');const b=$('codeForm').querySelector('.gbtn');b.disabled=true;
   try{
     const[f,u]=await Promise.all([rpc('admin_verify',{p_pass:pendingPass,p_code:code}),urpc('admin_verify',{p_pass:pendingPass,p_code:code}).catch(()=>null)]);
