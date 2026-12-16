@@ -45,6 +45,7 @@ body:not(.ondesk) .wrap>header{display:none}
 .gline{font-family:"Times New Roman",Times,serif;font-size:clamp(28px,3.2vw,40px);line-height:1.1;margin:40px 0 0;max-width:13em}
 .gsites{font-size:14px;color:#a3a3a3;margin:14px 0 0}
 .gformside{display:flex;align-items:center;justify-content:center;padding:40px 24px;background:#fff}
+.gate form.hidden{display:none}
 .gate form{width:100%;max-width:360px;display:flex;flex-direction:column}
 .gate h2{font-family:"Times New Roman",Times,serif;font-weight:400;font-size:34px;line-height:1.1;margin:0}
 .ghelp{font-size:15px;color:var(--muted);margin:6px 0 22px}
@@ -59,6 +60,8 @@ body:not(.ondesk) .wrap>header{display:none}
 .gbtn:hover{background:#333}
 .gate .msg{font-style:normal;font-size:14px;margin:12px 0 0}
 .gate .msg.bad{color:#b42318}
+.glink{border:0;background:none;padding:6px 0;font:inherit;color:#0a0a0a;text-decoration:underline;cursor:pointer}
+#code{letter-spacing:6px;font-size:20px!important}
 .gnote{font-size:12.5px;color:var(--muted);line-height:1.5;margin:8px 0 0}
 @media(max-width:760px){.gate{grid-template-columns:1fr;grid-template-rows:auto 1fr}.gpanel{padding:22px 22px 26px}.gwedge{display:none}.gline{font-size:24px;margin-top:22px}.gsites{font-size:13px;margin-top:8px}.gformside{align-items:flex-start;padding:30px 22px}}
 .msg{font-style:italic;color:var(--muted);font-size:.92rem;min-height:1.5em;margin-top:12px}
@@ -229,7 +232,16 @@ body.ondesk .wrap>header{display:none}
         <div class="gfield"><input id="pass" type="password" autocomplete="current-password" required><button type="button" id="passShow" aria-controls="pass" aria-pressed="false">Show</button></div>
         <button class="gbtn" type="submit">Open the desk</button>
         <p class="msg" id="gateMsg" role="status" aria-live="polite"></p>
-        <p class="gnote">Only for the editor. You stay signed in until you close this tab or press Lock.</p>
+        <p class="gnote">Only for the editor. After your passphrase, we&#8217;ll send a code to your phone.</p>
+      </form>
+      <form id="codeForm" class="hidden" autocomplete="off">
+        <h2>Check your phone</h2>
+        <p class="ghelp">We sent a 6-digit code to your phone. It works for about 5 minutes.</p>
+        <label for="code" class="gl">Sign-in code</label>
+        <div class="gfield"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" required></div>
+        <button class="gbtn" type="submit">Verify and open</button>
+        <p class="msg" id="codeMsg" role="status" aria-live="polite"></p>
+        <p class="gnote"><button type="button" class="glink" id="codeResend">Send a new code</button> · <button type="button" class="glink" id="codeBack">Use a different passphrase</button></p>
       </form>
     </div>
   </section>
@@ -361,7 +373,7 @@ const H={apikey:KEY,'Content-Type':'application/json'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROMAN=['I','II','III','IV','V'];
-let pass='';try{pass=sessionStorage.getItem('fl_desk')||''}catch(_){}
+let pass='',upass='',pendingPass='';try{sessionStorage.removeItem('fl_desk');const t=JSON.parse(sessionStorage.getItem('fl_desk2')||'null');if(t){pass=t.fl||'';upass=t.un||''}}catch(_){}
 let data=null,nextDay='';
 
 /* this browser belongs to the owner: the public pages won't send visitor pings from it */
@@ -727,7 +739,7 @@ function renderToday(){
 }
 async function loadTodayLetters(force){
   if(!pass)return;if(!force&&tLetters&&Date.now()-tLettersAt<30000){paintTodayLetters();return}
-  try{const o=await urpc('admin_letters',{p_key:pass,p_view:'recent',p_limit:6});if(!o||o.error)throw new Error(o&&o.error||'Unsaid could not be reached.');
+  try{const o=await urpc('admin_letters',{p_key:upass,p_view:'recent',p_limit:6});if(!o||o.error)throw new Error(o&&o.error||'Unsaid could not be reached.');
     tLetters=o.letters||[];tLettersAt=Date.now();if(o.counts){uCounts=o.counts;renderToday()}paintTodayLetters()}
   catch(e){$('tLetters').innerHTML=`<p class="meta">${esc(e.message)}</p>`}
 }
@@ -754,7 +766,7 @@ async function loadUnsaid(view){
   if(view)uView=view;
   document.querySelectorAll('[data-uview]').forEach(b=>b.classList.toggle('dark',b.dataset.uview===uView));
   const list=$('uList');list.innerHTML='<p class="meta">Opening Unsaid…</p>';
-  let o;try{o=await urpc('admin_letters',{p_key:pass,p_view:uView,p_limit:60})}catch(e){list.innerHTML=`<p>${esc(e.message)}</p>`;return}
+  let o;try{o=await urpc('admin_letters',{p_key:upass,p_view:uView,p_limit:60})}catch(e){list.innerHTML=`<p>${esc(e.message)}</p>`;return}
   if(!o||o.error){list.innerHTML=`<p>${esc(o&&o.error||'Unsaid could not be reached.')}</p>`;return}
   const c=o.counts;uCounts=c;const need=(c.reported||0);
   $('uBadge').textContent=need;$('uBadge').classList.toggle('hidden',!need);$('uBadge').setAttribute('aria-label',need+' reported');
@@ -773,7 +785,7 @@ async function loadUnsaid(view){
 }
 const U_FROM='unsaidletters1@gmail.com';let uEmails=[];
 async function loadUJoin(){
-  let o;try{o=await urpc('admin_subscribers',{p_key:pass})}catch(e){$('uJoinCount').textContent=e.message;return}
+  let o;try{o=await urpc('admin_subscribers',{p_key:upass})}catch(e){$('uJoinCount').textContent=e.message;return}
   uEmails=(o&&o.emails)||[];const n=o.count||0;
   $('uJoinCount').textContent=`${n} ${n===1?'person':'people'} on the list`+(o.left?` · ${o.left} left`:'');
   $('uJoinGmail').disabled=$('uJoinCopy').disabled=!n;
@@ -789,7 +801,7 @@ $('uList').addEventListener('change',async e=>{
   const sel=e.target.closest('[data-ushelf]');if(!sel)return;
   const card=sel.closest('.uletter');sel.disabled=true;
   const lab=sel.closest('label');let note=lab.querySelector('.shelfnote');if(!note){note=document.createElement('span');note.className='shelfnote';lab.appendChild(note)}
-  try{const o=await urpc('admin_set_feeling',{p_key:pass,p_id:card.dataset.uid,p_feeling:sel.value||null});
+  try{const o=await urpc('admin_set_feeling',{p_key:upass,p_id:card.dataset.uid,p_feeling:sel.value||null});
     note.textContent=o&&o.error?o.error:'Moved.'}
   catch(err){note.textContent=err.message}
   finally{sel.disabled=false}
@@ -799,7 +811,7 @@ $('uList').addEventListener('click',async e=>{
   if(e.target.closest('[data-umore]')){card.classList.toggle('open');e.target.textContent=card.classList.contains('open')?'Show less':'Show all';return}
   const b=e.target.closest('[data-uhide]');if(!b)return;
   b.disabled=true;
-  try{const r=await urpc('admin_set_hidden',{p_key:pass,p_id:card.dataset.uid,p_hidden:b.dataset.uhide==='1'});if(r&&r.error)throw new Error(r.error);await loadUnsaid()}
+  try{const r=await urpc('admin_set_hidden',{p_key:upass,p_id:card.dataset.uid,p_hidden:b.dataset.uhide==='1'});if(r&&r.error)throw new Error(r.error);await loadUnsaid()}
   catch(err){b.disabled=false;b.textContent=err.message}
 });
 
@@ -961,17 +973,46 @@ let rsz;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout((
 function startLive(){clearInterval(statsTimer);statsTimer=setInterval(tick,60000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 function show(desk){$('gateView').classList.toggle('hidden',desk);$('deskView').classList.toggle('hidden',!desk);document.body.classList.toggle('ondesk',desk);if(desk){let v='today';try{v=localStorage.getItem('fl_desk_view')||'today'}catch(_){}go(location.hash.slice(1)||v,false)}}
-async function open(){
-  $('gateMsg').classList.remove('bad');$('gateMsg').textContent='Opening…';
-  try{await load();try{sessionStorage.setItem('fl_desk',pass)}catch(_){}show(true);$('gateMsg').textContent='';loadStats().catch(err=>{$('statsWhen').textContent=err.message});startLive()}
-  catch(err){pass='';try{sessionStorage.removeItem('fl_desk')}catch(_){}show(false);$('gateMsg').classList.add('bad');$('gateMsg').textContent=err.message}
+function gateMsg(t,bad){const m=$('gateMsg');m.classList.toggle('bad',!!bad);m.textContent=t||''}
+function codeMsg(t,bad){const m=$('codeMsg');m.classList.toggle('bad',!!bad);m.textContent=t||''}
+function step(n){$('gateForm').classList.toggle('hidden',n!==1);$('codeForm').classList.toggle('hidden',n!==2);setTimeout(()=>$(n===1?'pass':'code').focus(),50)}
+async function open(fromStore){
+  gateMsg('Opening…');
+  try{await load();show(true);gateMsg('');loadStats().catch(err=>{$('statsWhen').textContent=err.message});startLive()}
+  catch(err){pass='';upass='';try{sessionStorage.removeItem('fl_desk2')}catch(_){}show(false);step(1);gateMsg(fromStore?'Your sign-in ran out. Please sign in again.':err.message,!fromStore)}
+}
+async function sendCode(){
+  const r=await rpc('admin_begin',{p_pass:pendingPass});
+  if(!r||r.error)throw new Error((r&&r.error)||'Could not send a code.');
 }
 $('passShow').onclick=()=>{const i=$('pass'),on=i.type==='password';i.type=on?'text':'password';$('passShow').textContent=on?'Hide':'Show';$('passShow').setAttribute('aria-pressed',on);i.focus()};
-$('gateForm').addEventListener('submit',e=>{e.preventDefault();pass=$('pass').value;$('pass').value='';$('pass').type='password';$('passShow').textContent='Show';$('passShow').setAttribute('aria-pressed','false');open()});
+$('gateForm').addEventListener('submit',async e=>{e.preventDefault();
+  pendingPass=$('pass').value;$('pass').value='';$('pass').type='password';$('passShow').textContent='Show';$('passShow').setAttribute('aria-pressed','false');
+  gateMsg('Checking…');const b=e.submitter||$('gateForm').querySelector('.gbtn');b.disabled=true;
+  try{await sendCode();gateMsg('');codeMsg('');$('code').value='';step(2)}
+  catch(err){pendingPass='';gateMsg(err.message,true)}
+  finally{b.disabled=false}
+});
+$('codeForm').addEventListener('submit',async e=>{e.preventDefault();
+  const code=$('code').value.replace(/\D/g,'');if(code.length!==6){codeMsg('Type the 6 digits from your phone.',true);return}
+  codeMsg('Checking…');const b=$('codeForm').querySelector('.gbtn');b.disabled=true;
+  try{
+    const[f,u]=await Promise.all([rpc('admin_verify',{p_pass:pendingPass,p_code:code}),urpc('admin_verify',{p_pass:pendingPass,p_code:code}).catch(()=>null)]);
+    if(!f||f.error||!f.token)throw new Error((f&&f.error)||'Could not sign in.');
+    pass=f.token;upass=(u&&u.token)||'';pendingPass='';
+    try{sessionStorage.setItem('fl_desk2',JSON.stringify({fl:pass,un:upass}))}catch(_){}
+    codeMsg('');$('code').value='';step(1);await open(false);
+  }catch(err){codeMsg(err.message,true)}
+  finally{b.disabled=false}
+});
+$('codeResend').onclick=async()=>{codeMsg('Sending a new code…');try{await sendCode();codeMsg('A new code is on its way.')}catch(err){codeMsg(err.message,true)}};
+$('codeBack').onclick=()=>{pendingPass='';codeMsg('');gateMsg('');step(1)};
 $('refresh').onclick=()=>Promise.all([load(),loadStats(),loadTodayLetters(true)]).catch(err=>alertish(err));
-$('lock').onclick=()=>{clearInterval(statsTimer);pass='';data=null;stats=null;try{sessionStorage.removeItem('fl_desk')}catch(_){}show(false);$('gateMsg').classList.remove('bad');$('gateMsg').textContent='Locked.'};
+$('lock').onclick=()=>{clearInterval(statsTimer);const a=pass,b=upass;
+  if(a)rpc('admin_logout',{p_key:a}).catch(()=>{});if(b)urpc('admin_logout',{p_key:b}).catch(()=>{});
+  pass='';upass='';data=null;stats=null;try{sessionStorage.removeItem('fl_desk2')}catch(_){}show(false);step(1);gateMsg('Locked.')};
 function alertish(err){document.querySelector('.view:not([hidden])').insertAdjacentHTML('afterbegin',`<p class="msg">${esc(err.message)}</p>`)}
-if(pass)open();
+if(pass)open(true);
 }
 </script>
 </body>
