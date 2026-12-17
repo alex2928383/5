@@ -529,7 +529,7 @@ const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1
   for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
 const ROMAN=['I','II','III','IV','V'];
 const MAXG=3;
-const EDITORS=['the editor'];   // names the editor signs as
+const EDITORS=['the editor','wren'];   // the editor signs as Wren (a pen name)
 /* ---------- streak (kept only in this browser) ---------- */
 const loadStreak=()=>{const v=load('fewerlines_streak',{});return v&&typeof v==='object'?v:{}};
 const dayBefore=d=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-1);return x.toISOString().slice(0,10)};
@@ -686,7 +686,7 @@ function start(p){
   $('pBy').textContent='described by '+p.alias;
   const ed=(p.kind==='daily'||p.kind==='past')&&EDITORS.includes(String(p.alias||'').toLowerCase());
   $('pNudge').hidden=!ed;
-  $('pNudge').innerHTML=ed?'Until more strangers write in, the editor fills the empty days. <a href="#make">Leave one</a> and a day could be yours.':'';
+  $('pNudge').innerHTML=ed?'Wren is our editor, filling the empty days until more strangers write in. <a href="#make">Leave one</a> and a day could be yours.':'';
   $('draftBar').innerHTML=p.kind==='draft'?`<div class="draft"><span>${p.pending?'Only you can see this until it is approved.':'Only you can see this draft.'}</span><a href="#make">Back to writing</a></div>`:'';
   $('msg').textContent='';$('gIn').value='';
   if(done)showResult();else{$('answerBox').innerHTML='';$('pSig').textContent='— '+p.alias}

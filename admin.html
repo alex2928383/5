@@ -993,8 +993,8 @@ function buildWeekly(w,addr){
   const n=w.words.length;
   const NW=['No','One','Two','Three','Four','Five','Six','Seven'];const nw=NW[n]||String(n);
   const subject=`${nw} word${n===1?'':'s'} from strangers this week (Fewer Lines)`;
-  const by=x=>x.source==='community'?`written by ${x.alias}`:'written by the editor';
-  const tomorrow=w.tomorrow?(w.tomorrow.source==='community'?`Tomorrow: a word written by a player named ${w.tomorrow.alias}.`:'Tomorrow: a new word from the editor.'):'';
+  const by=x=>x.source==='community'?`written by ${x.alias}`:'written by Wren, our editor';
+  const tomorrow=w.tomorrow?(w.tomorrow.source==='community'?`Tomorrow: a word written by a player named ${w.tomorrow.alias}.`:'Tomorrow: a new word from Wren, our editor.'):'';
   const today=w.today_word?`Today’s word, No. ${w.today_word.number}, is live now.`:'';
   const rows=w.words.map(x=>`<tr><td style="padding:16px 0;border-bottom:1px solid #e3e3e3;${F}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
 <td style="width:56px;vertical-align:top;font-size:13px;letter-spacing:1px;color:#666666;${F}">No. ${esc(x.number)}</td>
