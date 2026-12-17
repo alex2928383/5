@@ -54,8 +54,8 @@ body:not(.ondesk) .wrap>header{display:none}
 .gfield:focus-within{border-color:#0a0a0a;box-shadow:0 0 0 3px rgba(10,10,10,.08)}
 .gate .gfield input{flex:1;border:0;padding:0;height:100%;font:16px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;outline:none}
 .gate .gfield input:focus-visible{outline:none}
-#passShow{border:0;background:none;font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--muted);min-height:40px;padding:0 10px;cursor:pointer;border-radius:6px}
-#passShow:hover{color:#0a0a0a}
+#passShow,#codePaste{border:0;background:none;font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--muted);min-height:40px;padding:0 10px;cursor:pointer;border-radius:6px}
+#passShow:hover,#codePaste:hover{color:#0a0a0a}
 .gbtn{margin-top:22px;height:48px;border:0;border-radius:8px;background:#0a0a0a;color:#fff;font:600 15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer}
 .gbtn:hover{background:#333}
 .gate .msg{font-style:normal;font-size:14px;margin:12px 0 0}
@@ -285,9 +285,9 @@ body.ondesk .wrap>header{display:none}
       </form>
       <form id="codeForm" class="hidden" autocomplete="off" novalidate>
         <h2>Check your phone</h2>
-        <p class="ghelp">We sent a 6-digit code to your phone. It works for about 10 minutes.</p>
+        <p class="ghelp">We sent a 6-digit code to your phone. Tap the notification to sign in, or paste the code here. It works for about 10 minutes.</p>
         <label for="code" class="gl">Sign-in code</label>
-        <div class="gfield"><input id="code" inputmode="numeric" autocomplete="one-time-code" aria-describedby="codeMsg"></div>
+        <div class="gfield"><input id="code" inputmode="numeric" autocomplete="one-time-code" aria-describedby="codeMsg"><button type="button" id="codePaste">Paste</button></div>
         <button class="gbtn" type="submit">Verify and open</button>
         <p class="msg" id="codeMsg" role="status" aria-live="polite"></p>
         <p class="gnote"><button type="button" class="glink" id="codeResend">Send a new code</button> · <button type="button" class="glink" id="codeBack">Use a different passphrase</button></p>
@@ -1148,13 +1148,16 @@ $('passShow').onclick=()=>{const i=$('pass'),on=i.type==='password';i.type=on?'t
 $('gateForm').addEventListener('submit',async e=>{e.preventDefault();
   pendingPass=$('pass').value;$('pass').value='';$('pass').type='password';$('passShow').textContent='Show';$('passShow').setAttribute('aria-pressed','false');
   gateMsg('Checking…');const b=e.submitter||$('gateForm').querySelector('.gbtn');b.disabled=true;
+  if(tapCode){const c=tapCode;tapCode='';gateMsg('');codeMsg('');step(2);$('code').value=c;b.disabled=false;verifyCode();return}
   try{await sendCode();gateMsg('');codeMsg('');$('code').value='';step(2)}
   catch(err){pendingPass='';gateMsg(err.message,true)}
   finally{b.disabled=false}
 });
-$('codeForm').addEventListener('submit',async e=>{e.preventDefault();
-  const digits=$('code').value.replace(/\D/g,''),code=digits.slice(-6);if(code.length!==6){codeMsg('Type the 6 digits from your phone.',true);return}
-  codeMsg('Checking…');const b=$('codeForm').querySelector('.gbtn');b.disabled=true;
+let tapCode='',codeBusy=false;
+function pickCode(t){t=String(t||'');const m=/(?:^|\D)(\d{6})(?!\d)/.exec(t);if(m)return m[1];const d=t.replace(/\D/g,'');return d.length===6?d:''}
+async function verifyCode(){if(codeBusy)return;
+  const code=pickCode($('code').value);if(!code){codeMsg('Type the 6 digits from your phone.',true);return}
+  codeMsg('Checking…');const b=$('codeForm').querySelector('.gbtn');b.disabled=true;codeBusy=true;
   try{
     const[f,u]=await Promise.all([rpc('admin_verify',{p_pass:pendingPass,p_code:code}),urpc('admin_verify',{p_pass:pendingPass,p_code:code}).catch(()=>null)]);
     if(!f||f.error||!f.token)throw new Error((f&&f.error)||'Could not sign in.');
@@ -1162,8 +1165,30 @@ $('codeForm').addEventListener('submit',async e=>{e.preventDefault();
     try{sessionStorage.setItem('fl_desk2',JSON.stringify({fl:pass,un:upass}))}catch(_){}
     codeMsg('');$('code').value='';step(1);await open(false);
   }catch(err){codeMsg(err.message,true)}
-  finally{b.disabled=false}
-});
+  finally{b.disabled=false;codeBusy=false}
+}
+$('codeForm').addEventListener('submit',e=>{e.preventDefault();verifyCode()});
+$('code').addEventListener('input',()=>{if(pickCode($('code').value))verifyCode()});
+$('codePaste').onclick=async()=>{
+  try{const d=pickCode(await navigator.clipboard.readText());
+    if(!d){codeMsg('No code found to paste. Copy the 6 digits from the notification first.',true);return}
+    $('code').value=d;verifyCode()}
+  catch(_){codeMsg('Your browser blocked pasting. Press and hold the box, then choose Paste.',true);$('code').focus()}
+};
+/* Tapping the code notification opens admin.html#code=123456 */
+const deskBC=('BroadcastChannel' in window)?new BroadcastChannel('fl_desk_code'):null;
+if(deskBC)deskBC.onmessage=ev=>{const m=ev.data||{};
+  if(m.t==='code'&&pendingPass&&!$('codeForm').classList.contains('hidden')&&/^\d{6}$/.test(m.c||'')){
+    deskBC.postMessage({t:'got'});$('code').value=m.c;verifyCode()}};
+(function(){const m=/[#&]code=(\d{6})/.exec(location.hash);if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}
+  if(pass)return;
+  const c=m[1];let handed=false;
+  if(deskBC){deskBC.addEventListener('message',ev=>{if((ev.data||{}).t==='got'&&!handed){handed=true;tapCode='';
+      gateMsg('Code sent to your other tab. You\u2019re signed in there, so you can close this one.');try{window.close()}catch(_){}}});
+    deskBC.postMessage({t:'code',c})}
+  setTimeout(()=>{if(!handed){tapCode=c;gateMsg('Code received. Type your passphrase to finish signing in.')}},700);
+})();
 $('codeResend').onclick=async()=>{codeMsg('Sending a new code…');try{await sendCode();codeMsg('A new code is on its way.')}catch(err){codeMsg(err.message,true)}};
 $('codeBack').onclick=()=>{pendingPass='';codeMsg('');gateMsg('');step(1)};
 $('refresh').onclick=()=>Promise.all([load(),loadStats(),loadTodayLetters(true)]).catch(err=>alertish(err));
