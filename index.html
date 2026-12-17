@@ -341,7 +341,6 @@ html:root[data-theme=dark] .btn.dark{background:var(--ink)!important;color:#0e0e
     <span class="label" id="pLabel"></span>
     <h2 id="pCat"></h2>
     <div class="by" id="pBy"></div>
-    <p class="nudge" id="pNudge" hidden></p>
     <p class="streak" id="streak" aria-live="polite"></p>
     <div class="pattern" id="pattern"></div>
     <ol class="clues" id="clues"></ol>
@@ -683,9 +682,7 @@ function start(p){
     :p.kind==='bonus'?'<a href="#today">Back to today’s word</a><a href="#popall">All bonus rounds</a>':'';
   $('pCat').textContent='It is '+p.cat+'.';
   $('pBy').textContent='described by '+p.alias;
-  const ed=(p.kind==='daily'||p.kind==='past')&&p.byEditor;
-  $('pNudge').hidden=!ed;
-  $('pNudge').innerHTML=ed?`${esc(p.alias)} is a pen name our editors write under, filling the empty days until more strangers write in. <a href="#make">Leave one</a> and a day could be yours.`:'';
+
   $('draftBar').innerHTML=p.kind==='draft'?`<div class="draft"><span>${p.pending?'Only you can see this until it is approved.':'Only you can see this draft.'}</span><a href="#make">Back to writing</a></div>`:'';
   $('msg').textContent='';$('gIn').value='';
   if(done)showResult();else{$('answerBox').innerHTML='';$('pSig').textContent='— '+p.alias}
@@ -914,7 +911,7 @@ function tickNext(){
   const el=$('nextWord');
   if(!G||G.p.kind!=='daily'||!G.over||!nextAt){el.textContent='';return}
   const s=Math.max(0,Math.round((nextAt-Date.now())/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);
-  const at=new Date(nextAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const at=new Date(Math.round(nextAt/6e4)*6e4).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
   el.innerHTML=s>0?`A new word arrives in <b>${h?h+'h ':''}${m}m</b>, at ${esc(at)} your time.`:'A new word has arrived.';
 }
 async function checkMidnight(){
