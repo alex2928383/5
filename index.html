@@ -341,6 +341,7 @@ html:root[data-theme=dark] .btn.dark{background:var(--ink)!important;color:#0e0e
     <span class="label" id="pLabel"></span>
     <h2 id="pCat"></h2>
     <div class="by" id="pBy"></div>
+    <p class="nudge" id="pNudge" hidden></p>
     <p class="streak" id="streak" aria-live="polite"></p>
     <div class="pattern" id="pattern"></div>
     <ol class="clues" id="clues"></ol>
@@ -682,6 +683,9 @@ function start(p){
     :p.kind==='bonus'?'<a href="#today">Back to today’s word</a><a href="#popall">All bonus rounds</a>':'';
   $('pCat').textContent='It is '+p.cat+'.';
   $('pBy').textContent='described by '+p.alias;
+  const ed=(p.kind==='daily'||p.kind==='past')&&p.byEditor;
+  $('pNudge').hidden=!ed;
+  $('pNudge').innerHTML=ed?'Have a word of your own? <a href="#make">Leave one</a>, and a stranger will play it.':'';
 
   $('draftBar').innerHTML=p.kind==='draft'?`<div class="draft"><span>${p.pending?'Only you can see this until it is approved.':'Only you can see this draft.'}</span><a href="#make">Back to writing</a></div>`:'';
   $('msg').textContent='';$('gIn').value='';
