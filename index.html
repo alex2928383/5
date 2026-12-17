@@ -73,6 +73,8 @@ section{display:none}section.on{display:block}
 .label{display:block;font-size:.7rem;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin:0}
 h2{font-size:1.6rem;font-weight:400;margin:6px 0 4px;text-wrap:balance}
 .by{font-style:italic;color:var(--muted);font-size:.95rem;margin-bottom:30px}
+.nudge{font-size:.85rem;color:var(--muted);margin:-22px 0 30px;line-height:1.5}.nudge a{color:var(--ink);text-underline-offset:3px}
+.by:has(+ .nudge:not([hidden])){margin-bottom:30px}
 .draft{border:1px dashed var(--ink);padding:10px 14px;font-style:italic;font-size:.9rem;margin-bottom:24px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .draft a{color:inherit}
 /* clues */
@@ -339,6 +341,7 @@ html:root[data-theme=dark] .btn.dark{background:var(--ink)!important;color:#0e0e
     <span class="label" id="pLabel"></span>
     <h2 id="pCat"></h2>
     <div class="by" id="pBy"></div>
+    <p class="nudge" id="pNudge" hidden></p>
     <p class="streak" id="streak" aria-live="polite"></p>
     <div class="pattern" id="pattern"></div>
     <ol class="clues" id="clues"></ol>
@@ -514,6 +517,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??d}cat
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
 let results=load('fewerlines_results',{});   // puzzle id -> {won, shown, log, answer}
 let reacted=load('fewerlines_reacted',{});   // puzzle id -> kind
+let prog=load('fewerlines_progress',{});   // puzzle id -> {shown, log, left} while a word is in progress
 let mine=load('fewerlines_mine',[]);         // my pending submissions (kept only here)
 if(!Array.isArray(mine))mine=[];
 mine=mine.filter(p=>p&&p.answer&&p.server);  // drop old local-only entries from the preview
@@ -525,6 +529,7 @@ const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1
   for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
 const ROMAN=['I','II','III','IV','V'];
 const MAXG=3;
+const EDITORS=['the editor'];   // names the editor signs as
 /* ---------- streak (kept only in this browser) ---------- */
 const loadStreak=()=>{const v=load('fewerlines_streak',{});return v&&typeof v==='object'?v:{}};
 const dayBefore=d=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-1);return x.toISOString().slice(0,10)};
@@ -595,7 +600,7 @@ function renderBonusCard(){
     <div class="row"><button class="btn" type="button" id="bonusGo">${mine?'See yours':'Play the bonus'}</button><span class="note">just for fun · it never touches your streak</span></div>`;
   $('bonusGo').onclick=()=>{start(b);location.hash='play'};
 }
-const longDay=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+const longDay=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
 const sumDist=a=>a.reduce((x,y)=>x+y,0);
 function renderPast(){
   const ul=$('pastList');
@@ -612,11 +617,14 @@ function renderPast(){
       <button class="btn" type="button" data-past="${esc(p.id)}" aria-label="${mine?'See your result for':'Play'} word No. ${esc(p.number)}, ${esc(when)}, ${esc(p.cat)}">${esc(btn)}</button></li>`;
   }).join('');
 }
+const wordHash=p=>'word-'+p.number;
 function isYesterday(day){const y=new Date(daily?daily.created+'T12:00:00':Date.now());y.setDate(y.getDate()-1);return y.toISOString().slice(0,10)===day}
-$('pastList').addEventListener('click',e=>{const b=e.target.closest('[data-past]');if(!b)return;const p=(past||[]).find(x=>x.id===b.dataset.past);if(p){start(p);location.hash='play'}});
-async function openYesterday(){
-  if(!past)await loadPast();
-  if(past&&past.length){start(past[0]);history.replaceState(null,'','#play');route()}else{location.hash='past'}
+$('pastList').addEventListener('click',e=>{const b=e.target.closest('[data-past]');if(!b)return;const p=(past||[]).find(x=>x.id===b.dataset.past);if(p){start(p);location.hash=wordHash(p)}});
+/* #yesterday and #word-12 stay in the address bar, so a reload or Back returns to the same past word */
+function pastFor(v){
+  if(!past||!past.length)return null;
+  if(v==='yesterday')return past[0];
+  const n=v.slice(5);return past.find(x=>String(x.number)===n)||null;
 }
 function showLoadError(){
   $('pLabel').textContent='';$('pCat').textContent='Today’s word could not be reached.';
@@ -629,7 +637,12 @@ function showLoadError(){
 /* ---------- routing ---------- */
 function route(){
   let v=location.hash.slice(1)||'today';
-  if(v==='yesterday'){openYesterday();return}
+  if(v==='yesterday'||/^word-\d+$/.test(v)){
+    if(!past&&!pastError){loadPast().then(()=>{if(location.hash.slice(1)===v)route()});return}
+    const p=pastFor(v);
+    if(!p){if(daily&&('word-'+daily.number)===v)v='today';else{history.replaceState(null,'','#past');v='past'}}
+    else{if(!G||G.p.id!==p.id)start(p);v='play'}
+  }
   if(!['today','play','make','past','pop','popall'].includes(v))v='today';
   if(v==='pop'){
     /* Pop culture opens straight into the newest bonus round, like Today does */
@@ -660,16 +673,20 @@ window.addEventListener('hashchange',()=>{route();const m=$('main');if(m&&!docum
 function start(p){
   $('guessForm').style.display='';$('nextBtn').parentNode.style.display='';
   const done=p.kind!=='draft'&&results[p.id];
-  G={p,shown:done?done.shown:1,log:done?done.log:[[],[],[],[],[]],over:!!done,won:done?done.won:false,
+  const pr=!done&&p.kind!=='draft'&&prog[p.id]&&Array.isArray(prog[p.id].log)?prog[p.id]:null;
+  G={p,shown:done?done.shown:pr?Math.min(5,Math.max(1,pr.shown|0)):1,log:done?done.log:pr?pr.log:[[],[],[],[],[]],over:!!done,won:done?done.won:false,
      answer:p.kind==='draft'?p.answer:(done?done.answer:null),busy:false,
-     left:done?(done.left??Math.max(0,MAXG-done.log.flat().filter(x=>x.t==='miss').length)):MAXG};
-  const when=p.kind==='daily'||p.kind==='past'?new Date(p.created+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric'}):'';
+     left:done?(done.left??Math.max(0,MAXG-done.log.flat().filter(x=>x.t==='miss').length)):pr?Math.min(MAXG,Math.max(1,pr.left|0)):MAXG};
+  const when=p.kind==='daily'||p.kind==='past'?new Date(p.created+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric'}):'';
   $('pLabel').textContent=p.kind==='daily'?`Today’s word · No. ${p.number} · ${when}`:p.kind==='past'?`Past word · No. ${p.number} · ${longDay(p.created)}`:p.kind==='bonus'?`Bonus round · ${p.theme} · No. ${p.number}`:p.kind==='draft'?'Your draft':'A word from a stranger';
   $('pastNav').innerHTML=p.kind==='daily'?'<a href="#yesterday">Play yesterday’s word</a><a href="#past">All past words</a>'
     :p.kind==='past'?'<a href="#today">Back to today’s word</a><a href="#past">All past words</a>'
     :p.kind==='bonus'?'<a href="#today">Back to today’s word</a><a href="#popall">All bonus rounds</a>':'';
   $('pCat').textContent='It is '+p.cat+'.';
   $('pBy').textContent='described by '+p.alias;
+  const ed=(p.kind==='daily'||p.kind==='past')&&EDITORS.includes(String(p.alias||'').toLowerCase());
+  $('pNudge').hidden=!ed;
+  $('pNudge').innerHTML=ed?'Until more strangers write in, the editor fills the empty days. <a href="#make">Leave one</a> and a day could be yours.':'';
   $('draftBar').innerHTML=p.kind==='draft'?`<div class="draft"><span>${p.pending?'Only you can see this until it is approved.':'Only you can see this draft.'}</span><a href="#make">Back to writing</a></div>`:'';
   $('msg').textContent='';$('gIn').value='';
   if(done)showResult();else{$('answerBox').innerHTML='';$('pSig').textContent='— '+p.alias}
@@ -688,7 +705,7 @@ function render(fresh){
     const misses=G.log[i].filter(x=>x.t==='miss').map(x=>`<s>${esc(x.g)}</s>`).join(', ');
     return `<li class="clue${vis?'':' hidden'}${!fresh&&i===G.shown-1&&!G.over&&G.justRevealed?' new':''}"><div>${vis?(G.won&&i===G.shown-1?`<mark class="hl swipe">${esc(c)}</mark>`:esc(c)):'still unwritten…'}${misses?`<span class="miss">${misses}</span>`:''}</div></li>`;
   }).join('')+(()=>{const left=G.over?0:5-G.shown;return left>0?`<li class="more" aria-hidden="true"><span>${'○ '.repeat(left).trim()}</span> ${left} more ${left===1?'line':'lines'} to go</li>`:''})();
-  G.justRevealed=false;
+  G.justRevealed=false;saveProg();
   const lock=G.over||G.busy;
   $('gIn').disabled=$('gBtn').disabled=lock;
   $('nextBtn').disabled=lock||G.shown>=5;
@@ -698,12 +715,23 @@ function render(fresh){
   if(G.over){t.textContent=''}
   else{t.innerHTML=`${G.left} of ${MAXG} ${G.left===1?'guess':'guesses'} left <b aria-hidden="true">${'●'.repeat(G.left)}${'○'.repeat(MAXG-G.left)}</b>`}
 }
+function saveProg(){
+  if(!G||G.p.kind==='draft'||typeof G.p.id!=='string')return;
+  if(G.over){if(prog[G.p.id]){delete prog[G.p.id];store('fewerlines_progress',prog)}return}
+  const fresh=G.shown===1&&G.left===MAXG&&!G.log.flat().length;
+  if(fresh&&!prog[G.p.id])return;
+  prog[G.p.id]={shown:G.shown,log:G.log,left:G.left,at:Date.now()};
+  const ids=Object.keys(prog).sort((a,b)=>(prog[b].at||0)-(prog[a].at||0));ids.slice(40).forEach(k=>delete prog[k]);
+  store('fewerlines_progress',prog);
+}
 function reveal(){if(G.shown<5){G.shown++;G.justRevealed=true;$('sr').textContent=`Line ${ROMAN[G.shown-1]}: ${G.p.clues[G.shown-1]}`}}
 $('nextBtn').onclick=()=>{if(G.over||G.busy||G.shown>=5)return;G.log[G.shown-1].push({t:'skip'});reveal();$('msg').textContent='';render()};
 
 async function judge(raw){
   if(G.p.kind==='draft'){
     const g=norm(raw),targets=[G.p.answer,...(G.p.alts||[])].map(norm);
+    const fits=t=>g.length===t.length||(g.endsWith('S')&&g.length===t.length+1)||(t.endsWith('S')&&g.length===t.length-1);
+    if(!targets.some(fits))return {bad_len:true,need:norm(G.p.answer).length};
     const correct=targets.some(t=>g===t||g===t+'S'||g+'S'===t);
     return {correct,close:!correct&&targets.some(t=>t.length>4&&lev(g,t)===1),answer:correct||G.left<=1?G.p.answer:null};
   }
@@ -718,6 +746,7 @@ $('guessForm').addEventListener('submit',async e=>{
   try{r=await judge(raw)}catch(err){G.busy=false;render();$('msg').textContent='That guess didn’t reach us. Try again.';return}
   G.busy=false;
   const idx=G.shown-1;
+  if(r&&r.bad_len){render();$('msg').textContent=`Needs ${r.need||G.p.letters} letters. That one didn’t count.`;$('gIn').focus();return}
   if(r.correct){G.log[idx].push({t:'hit',g:raw});G.over=true;G.won=true;G.answer=r.answer;end();return}
   if(r.close){render();$('msg').textContent='So close. Check the spelling; that one is free.';return}
   G.log[idx].push({t:'miss',g:raw});$('gIn').value='';G.left--;
@@ -757,7 +786,7 @@ function shareText(){
     return '▬'.repeat(5-i)+(miss?' '+'✕'.repeat(miss):'');
   });
   return `${head}\n${rows.join('\n')}`+(G.won?'':'\nleft unspoken')+
-    (p.kind==='draft'?'':`\n${p.kind==='past'?'Play it: fewerlines.com/#past':p.kind==='bonus'?'Play it: fewerlines.com/#pop':'fewerlines.com'}`);
+    (p.kind==='draft'?'':`\n${p.kind==='past'?'Play it: fewerlines.com/#'+wordHash(p):p.kind==='bonus'?'Play it: fewerlines.com/#pop':'fewerlines.com'}`);
 }
 /* the share image: today's first line as a hook, and the five-line mark with your line in yellow.
    It never shows the line that gave it away or the answer, so it spoils nothing for friends. */
@@ -886,7 +915,8 @@ function tickNext(){
   const el=$('nextWord');
   if(!G||G.p.kind!=='daily'||!G.over||!nextAt){el.textContent='';return}
   const s=Math.max(0,Math.round((nextAt-Date.now())/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);
-  el.innerHTML=s>0?`A new word arrives in <b>${h?h+'h ':''}${m}m</b>.`:'A new word has arrived.';
+  const at=new Date(nextAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  el.innerHTML=s>0?`A new word arrives in <b>${h?h+'h ':''}${m}m</b>, at ${esc(at)} your time.`:'A new word has arrived.';
 }
 async function checkMidnight(){
   if(!nextAt||Date.now()<nextAt+2000)return;
@@ -902,7 +932,7 @@ let friendMode=false;
 const FPH=['The line only they could get.','A little warmer.','Now they should start to suspect.','Almost a giveaway.','Anyone could get it now.'];
 const FKEY='fl_friend_made';
 const myF=()=>{try{return JSON.parse(localStorage.getItem(FKEY)||'[]')}catch(_){return[]}};
-const fDay=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+const fDay=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
 function setWho(w){
   friendMode=w==='friend';
   document.querySelectorAll('.who').forEach(b=>{const on=b.dataset.who===w;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});
@@ -1007,13 +1037,33 @@ function check(){
   $('try').disabled=$('send').disabled=!ready;
   return ready?f:null;
 }
-$('makeForm').addEventListener('input',()=>{check();$('sendErr').textContent=''});
+$('makeForm').addEventListener('input',()=>{check();$('sendErr').textContent='';saveDraft()});
+$('makeForm').addEventListener('change',saveDraft);
+/* the Leave one draft is kept in this browser until it is sent (never the email address) */
+const DKEY='fewerlines_make_draft';
+function saveDraft(){
+  const f={ans:$('mAns').value,alt:$('mAlt').value,cat:$('mCat').value,alias:$('mAlias').value,bonus:$('mBonus').checked,clues:[0,1,2,3,4].map(i=>$('k'+i).value)};
+  const empty=!f.ans.trim()&&!f.alt.trim()&&!f.cat.trim()&&!f.alias.trim()&&f.clues.every(c=>!c.trim());
+  try{if(empty)localStorage.removeItem(DKEY);else localStorage.setItem(DKEY,JSON.stringify({...f,at:Date.now()}))}catch(_){}
+}
+function clearDraft(){try{localStorage.removeItem(DKEY)}catch(_){}}
+(function restoreDraft(){
+  const d=load(DKEY,null);if(!d||typeof d!=='object')return;
+  if(Date.now()-(d.at||0)>60*864e5){clearDraft();return}
+  $('mAns').value=d.ans||'';$('mAlt').value=d.alt||'';$('mCat').value=d.cat||'';$('mAlias').value=d.alias||'';
+  if(d.bonus)$('mBonus').checked=true;
+  (d.clues||[]).slice(0,5).forEach((c,i)=>{$('k'+i).value=c||''});
+  check();
+  const n=$('makeForm').querySelector('.aiband');
+  if(n){const p=document.createElement('p');p.className='hint draftNote';p.innerHTML='Your unsent draft is back, just as you left it. <button type="button" class="linkish" id="draftClear">Start over</button>';n.after(p);
+    $('draftClear').onclick=()=>{$('makeForm').reset();clearDraft();check();p.remove();$('mAns').focus()}}
+})();
 $('makeForm').addEventListener('change',check);
 $('try').onclick=()=>{const f=check();if(!f)return;
   start({...f,id:'draft',kind:'draft',pattern:f.answer.replace(/[^ ]/g,'_'),letters:norm(f.answer).length,dist:[0,0,0,0,0,0],reactions:{}});location.hash='play';route()};
 $('makeForm').addEventListener('submit',async e=>{
   e.preventDefault();const f=check();if(!f)return;
-  if($('makeForm').querySelector('.hp').value){$('makeForm').reset();check();openVeil(['This word is no longer yours.','It has been sealed and sent.','Once it is approved, a stranger will read your five lines.'],()=>{});return}
+  if($('makeForm').querySelector('.hp').value){$('makeForm').reset();clearDraft();check();openVeil(['This word is no longer yours.','It has been sealed and sent.','Once it is approved, a stranger will read your five lines.'],()=>{});return}
   $('send').disabled=true;$('send').textContent='Sealing…';
   try{
     const id=await rpc('submit_puzzle',{p_answer:f.answer,p_alts:f.alts,p_category:f.cat,p_clues:f.clues,p_alias:f.alias,
@@ -1022,7 +1072,7 @@ $('makeForm').addEventListener('submit',async e=>{
     const {email:_e,updates:_u,...kept}=f;
     mine.unshift({...kept,id,server:true,created:new Date().toISOString(),pattern:f.answer.replace(/[^ ]/g,'_'),letters:norm(f.answer).length,dist:[0,0,0,0,0,0],reactions:{}});
     store('fewerlines_mine',mine);
-    $('makeForm').reset();check();
+    $('makeForm').reset();clearDraft();document.querySelectorAll('.draftNote').forEach(n=>n.remove());check();
     openVeil(['This word is no longer yours.','It has been sealed and sent.',f.email?'If it is picked, you will be the first to know.':f.bonus?'Once it is approved, it could become a bonus round.':'Once it is approved, a stranger will read your five lines.'],()=>{
       $('after').innerHTML='<div class="bar"><a class="btn" href="#today" id="toMb">Back to today’s word</a></div>';$('toMb').onclick=closeVeil;
     });

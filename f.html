@@ -117,7 +117,7 @@ async function start(){
   if(!code){page(`<h2>This puzzle isn’t here.</h2><p class="by">The link may be incomplete. Ask whoever sent it to send it again.</p><a class="btn dark" href="./">Play today’s word</a>`);return}
   try{P=await rpc('get_friend_puzzle',{p_code:code})}catch(e){page(`<h2>That didn’t open.</h2><p class="by">${esc(e.message)}</p><button class="btn" onclick="start()">Try again</button>`);return}
   if(!P||P.state==='not_found'){page(`<h2>This puzzle isn’t here.</h2><p class="by">It may have been taken down, or the link is incomplete.</p><a class="btn dark" href="./">Play today’s word</a>`);return}
-  if(P.state==='not_yet'){const d=new Date(P.open_after+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  if(P.state==='not_yet'){const d=new Date(P.open_after+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
     page(`<span class="label">A puzzle written for you</span><h2>${P.from?'From '+esc(P.from)+'.':'From a friend.'}</h2><p class="by">It’s sealed until ${esc(d)}. Come back that day with this same link.</p><a class="btn" href="./">Play today’s word meanwhile</a>`);return}
   const done=loadDone()[code];
   G={shown:done?done.shown:1,log:done?done.log:[[],[],[],[],[]],left:done?done.left:MAXG,over:!!done,won:done?done.won:false,answer:done?done.answer:null,busy:false};
@@ -152,6 +152,7 @@ async function guess(){
   G.busy=false;const idx=G.shown-1;
   if(r&&r.error){$('msg').textContent='This puzzle isn’t available any more.';return}
   if(r.correct){G.log[idx].push({t:'hit',g:raw});G.over=true;G.won=true;G.answer=r.answer;finish();return}
+  if(r.bad_len){$('gBtn').disabled=false;$('msg').textContent=`Needs ${r.need} letters. That one didn’t count.`;$('gIn').focus();return}
   if(r.close){$('gBtn').disabled=false;$('msg').textContent='So close. Check the spelling; that one is free.';return}
   G.log[idx].push({t:'miss',g:raw});G.left--;
   if(G.left<=0){G.over=true;G.answer=r.answer;finish();return}
