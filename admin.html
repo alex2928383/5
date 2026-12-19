@@ -423,7 +423,7 @@ body.ondesk .wrap>header{display:none}
     <h2 id="unsaid">Letters</h2>
     <p class="secnote">Letters on letterunsaid.com. A letter reported by three different people hides itself until you look, and hidden letters never show in the mailbox. Your phone gets an alert for every new report. Letters name real people: read them here, never share them.</p>
     <p class="meta" id="uCounts"></p>
-    <div class="row" role="group" aria-label="Which letters"><button class="btn dark" type="button" data-uview="reported">Reported</button><button class="btn" type="button" data-uview="hidden">Hidden</button><button class="btn" type="button" data-uview="recent">Recent</button><button class="btn" type="button" data-uview="unsorted">Not on a shelf</button><button class="btn" type="button" data-uview="private">Private links</button></div>
+    <div class="row" role="group" aria-label="Which letters"><button class="btn dark" type="button" data-uview="reported">Reported</button><button class="btn" type="button" data-uview="hidden">Hidden</button><button class="btn" type="button" data-uview="recent">Recent</button><button class="btn" type="button" data-uview="unsorted">Not on a shelf</button><button class="btn" type="button" data-uview="private">Private links</button><button class="btn" type="button" data-uview="mostread">Most read</button></div>
     <div id="uList"></div>
 
     </section>
@@ -920,9 +920,24 @@ let uView='reported',uFirst=true;
 const USHELVES=[['','Not on a shelf (Anything only)'],['missing','Missing someone'],['love','Love'],['family','Family'],['thanks','Thank you'],['sorry','I’m sorry'],['goodbye','Goodbye']];
 const opensOn=l=>{if(!l.open_after)return 'opens on a date';const d=new Date(l.open_after+'T12:00:00');const y=d.getFullYear()!==new Date().getFullYear();return 'sealed until '+d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:y?'numeric':undefined})};
 const manila=x=>new Date(x).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+let readDays=7;
+const SHELFNAME=Object.fromEntries(USHELVES.map(([v,n])=>[v,n]));
+async function loadMostRead(){
+  const list=$('uList');list.innerHTML='<p class="meta">Counting reads…</p>';
+  let o;try{o=await urpc('admin_top_reads',{p_key:upass,p_days:readDays})}catch(e){list.innerHTML=`<p>${esc(e.message)}</p>`;return}
+  if(!o||o.error){list.innerHTML=`<p>${esc(o&&o.error||'Unsaid could not be reached.')}</p>`;return}
+  const L=o.letters||[];
+  const head=`<div class="row" role="group" aria-label="Period"><button class="btn${readDays===7?' dark':''}" type="button" data-rdays="7">Last 7 days</button><button class="btn${readDays===30?' dark':''}" type="button" data-rdays="30">Last 30 days</button></div>
+    <p class="meta">${esc(o.total)} letter reads since ${esc(new Date(o.since+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}))} (Manila days). Counting started Dec 18, 2026. Only a number per letter per day is kept, never who read it. Shown here only, not on the site.</p>`;
+  list.innerHTML=head+(L.length?L.map((l,i)=>`<div class="uletter${l.hidden?' ishidden':''}">
+      <div class="uhead"><span><b>${i+1}.</b> ${esc(l.reads)} read${l.reads===1?'':'s'} · ${esc(l.felt)} felt this · ${esc(SHELFNAME[l.feeling||'']||'Not on a shelf')} · written ${esc(manila(l.created_at))}</span><span>${l.hidden?'<span class="tag on">Hidden</span>':''}</span></div>
+      <div class="ubody">${esc(l.preview)}${(l.preview||'').length>=160?'…':''}</div></div>`).join(''):'<p class="empty">No reads counted yet. Check back tomorrow.</p>');
+  list.querySelectorAll('[data-rdays]').forEach(b=>b.onclick=()=>{readDays=+b.dataset.rdays;loadMostRead()});
+}
 async function loadUnsaid(view){
   if(view)uView=view;
   document.querySelectorAll('[data-uview]').forEach(b=>b.classList.toggle('dark',b.dataset.uview===uView));
+  if(uView==='mostread'){loadMostRead();return}
   const list=$('uList');list.innerHTML='<p class="meta">Opening Unsaid…</p>';
   let o;try{o=await urpc('admin_letters',{p_key:upass,p_view:uView,p_limit:60})}catch(e){list.innerHTML=`<p>${esc(e.message)}</p>`;return}
   if(!o||o.error){list.innerHTML=`<p>${esc(o&&o.error||'Unsaid could not be reached.')}</p>`;return}
